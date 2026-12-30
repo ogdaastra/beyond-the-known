@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { mendedRock } from './mended-rock';
 import { toMouth } from './sounding/plan';
 
 /**
@@ -157,6 +158,8 @@ const HALLS = -150;
 const DRY = 3;
 /** Metres round a point that have to be the same too, so that a large home is all on old ground. */
 const ROUND = 18;
+/** Metres up and down that do. */
+const STOREYS = 9;
 
 /** Metres round the two holes in the floor of the trench where it is not as it was. */
 const HOLES = 80;
@@ -168,6 +171,11 @@ export function sameLand(land: number, [x, y, z]: Vec3): boolean {
       ([x0, z0, x1, z1]) => x > x0 - ROUND && x < x1 + ROUND && z > z0 - ROUND && z < z1 + ROUND,
     );
   const atLanding = x > landing[0] && x < landing[2] && z > landing[1] && z < landing[3];
+  const restored = mendedRock.some(
+    ([a, b, c]) => Math.abs(x - a) < ROUND && Math.abs(z - c) < ROUND && Math.abs(y - b) < STOREYS,
+  );
+  if (restored && !atLanding) return false;
+  if (land === 21) return true;
   if (y < DRY && touches(cleft)) return false;
   if (land === 20) return true;
   if ((y > WET && touches(uneven)) || (y > SLUMPED && touches(slumped))) return false;

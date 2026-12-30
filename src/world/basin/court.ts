@@ -6,7 +6,7 @@ import { beside, skin, strap, track, voussoirs, type Outline, type Track } from 
 import { court, vault } from './plan';
 import { old, pick } from './stone';
 
-const { abs, cos, exp, floor, max, PI, sin } = Math;
+const { abs, cos, exp, floor, hypot, max, PI, sin } = Math;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** The eight blades round the well. There is a gap on the north side, where the way goes down. */
@@ -327,6 +327,45 @@ export function buildVault(m: Mason) {
   const open = Math.acos(0.62);
   lining(court.well - 0.04, [-9.6, -8.3, -6.8, -5.5], -0.6 + open, -0.6 + 2 * PI - open);
   lining(court.well - 0.04, [-5.5, -4.2, -2.6, -1.2], 0, 2 * PI);
+  // Stones round that way fill the crack between the lining and the rock.
+  const wide = open * court.well;
+  const round = 0.7;
+  const line: [across: number, up: number, turn: number][] = [];
+  for (const side of [-1, 1]) {
+    const half: typeof line = [[side * wide, -9.8, 0]];
+    for (const up of [-8.5, -7.3]) half.push([side * wide, up, 0]);
+    for (let k = 0; k <= 4; k++) {
+      const turn = (k / 4) * (PI / 2);
+      half.push([
+        side * (wide - round * (1 - cos(turn))),
+        -5.55 - round * (1 - sin(turn)),
+        side * turn,
+      ]);
+    }
+    line.push(...(side < 0 ? half : half.reverse()));
+  }
+  line.slice(1).forEach((b, i) => {
+    const a = line[i];
+    if (!a || hypot(b[0] - a[0], b[1] - a[1]) < 0.05) return;
+    const long = hypot(b[0] - a[0], b[1] - a[1]);
+    const cut = ([across, up, turn]: (typeof line)[number], shift: number) => {
+      const t = shift / long;
+      const [s, h] = [across + (b[0] - a[0]) * t, up + (b[1] - a[1]) * t];
+      // Out of the opening, which is sideways at the jambs and up at the top.
+      const [ox, oy] = [cos(turn) * (across < 0 ? -1 : 1), abs(sin(turn))];
+      return [
+        [-0.05, 2.16],
+        [0.8, 2.16],
+        [0.8, 3.05],
+        [-0.05, 3.05],
+      ].map(([off = 0, r = 0]): Vec3 => {
+        const angle = -0.6 + (s + ox * off) / court.well;
+        return [x + r * cos(angle), y + h + oy * off, z + r * sin(angle)];
+      });
+    };
+    const chance = pick(i, 3, 5);
+    m.chain([cut(a, 0.008), cut(b, -0.008)], () => (chance > 0.5 ? 0x63727a : 0x6c7b80));
+  });
   const top = court.at[1] - y - 0.2;
   lining(court.well - 0.02, [5.64, 6.6, 7.9, 9.1, top], 0, 2 * PI);
 }

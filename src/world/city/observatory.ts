@@ -4,6 +4,7 @@ import { carved, Mason, roll, tone, type CityServices } from './mason';
 import { order, type Bow } from './order';
 import { pierced } from './pierced';
 import { crest, incline, ways } from './plan';
+import { retaining } from './retaining';
 import { traced } from './stair';
 import { limb, slim, turned } from './turned';
 
@@ -324,6 +325,17 @@ function stretches(open: (a: number) => boolean, wanted: boolean): Vec2[] {
 
 /** The side of every terrace that the wind comes from. */
 const WINDWARD = PI * 0.93;
+/** The wall under a terrace stands on a broader foot: how far out it is, so many metres down. */
+const spread = (deep: number) => {
+  const held = min(5.8, deep);
+  return 0.36 + 0.02 * held * held + 0.09 * max(0, deep - 5.8);
+};
+/** Its courses, from the foot up. */
+const courses = (y: number, foot: number) => {
+  const levels = [y - foot, y - 5.8, y - 3.9, y - 2.3, y - 1, y + 0.05];
+  while ((levels[1] ?? 0) - (levels[0] ?? 0) > 2.9) levels.splice(1, 0, (levels[1] ?? 0) - 2.2);
+  return levels;
+};
 /**
  * The edge of a terrace, left out where a way comes in: courses that hold it up where the rock falls
  * away under it, and a low wall on them that rises against the wind like the side of a cup.
@@ -333,17 +345,15 @@ function rim(
   [x, y, z]: Vec3,
   radius: number,
   gaps: readonly (readonly [toward: Vec2, half: number])[],
+  /** How far down it goes, to where the rock is on its steepest side. */
+  foot = 7.4,
 ) {
   const opened = (a: number) =>
     offStairs(x + radius * cos(a), z + radius * sin(a)) < 0.25 ||
     gaps.some(([[u, v], half]) => apart(a, atan2(v - z, u - x)) < half);
   const against = (a: number) => ((1 + cos(a - WINDWARD)) / 2) ** 2;
-  /** It stands on a broader foot. */
-  const out = (level: number) => {
-    const deep = y - level;
-    return radius + 0.36 + 0.02 * deep * deep;
-  };
-  const levels = [y - 5.8, y - 3.9, y - 2.3, y - 1, y + 0.05];
+  const out = (level: number) => radius + spread(y - level);
+  const levels = courses(y, foot);
   for (const [a, b] of stretches(opened, false)) {
     const long = (b - a) * radius;
     laid(
@@ -401,6 +411,53 @@ function rim(
         levels: [y - 0.15, y + 0.3, y + 0.55],
         ...{ wide: [1.4, 2.8], paints: outside, head: 0x8c849c, straight: min(1.7, radius / 5) },
       },
+    );
+  }
+}
+
+/** Radius of the wall under the gallery, how far down it goes, and how wide it is open for the rail. */
+const under = { radius: crest.gallery.r - 0.5, foot: 13.4, half: 0.42 } as const;
+/** The wall under the gallery goes in round the rail, and closes behind the head of it. */
+function buildNotch(m: Mason) {
+  const [x, y, z] = crest.gallery.at;
+  const [hx, , hz] = incline.head;
+  const toward = atan2(hz - z, hx - 0.4 - x);
+  const side = incline.half + 0.36;
+  const back = hx + incline.half + 0.32;
+  const { radius, foot, half } = under;
+  /** Its corners at this level: from the end of the round wall to the other one. */
+  const corners = (level: number): Vec2[] => {
+    const r = radius + spread(y - level);
+    const lip = (v: number): Vec2 => [x - sqrt(r * r - (hz + v - z) ** 2), hz + v];
+    const end = (a: number): Vec2 => [x + r * cos(a), z + r * sin(a)];
+    return [
+      ...[end(toward + half), lip(-side)],
+      ...[[back, hz - side] as const, [back, hz + side] as const],
+      ...[lip(side), end(toward - half)],
+    ];
+  };
+  const levels = courses(y, foot).filter((level) => level < y - 0.5);
+  retaining(m, corners, {
+    ...{ levels: [...levels, y + 0.04], seed: 91 },
+    colour: (row, chance) => (row ? one(outside, chance) : tone.deep),
+  });
+  // Its head beside the rail, as far as the paving.
+  const top = corners(y - 0.1);
+  for (const [i, j, a] of [
+    [0, 1, toward + half],
+    [5, 4, toward - half],
+  ] as const) {
+    const [end, lip] = [top[i] ?? [x, z], top[j] ?? [x, z]];
+    const r = radius - 0.7;
+    m.outward(
+      [
+        [end[0], y + 0.04, end[1]],
+        [lip[0], y + 0.04, lip[1]],
+        [x - sqrt(r * r - (lip[1] - z) ** 2), y + 0.04, lip[1]],
+        [x + r * cos(a), y + 0.04, z + r * sin(a)],
+      ],
+      [x, y - 4, z],
+      0x5f5a74,
     );
   }
 }
@@ -786,10 +843,17 @@ export function buildObservatory(services: CityServices): () => void {
       m.block([x + s * 1.06, ry + 0.76, rz + 1.5], [0.07, 0.74, 0.1], tone.slate, { taper: 0.2 });
   }
   m.mark(null);
-  rim(m, crest.gallery.at, crest.gallery.r - 0.5, [
-    [[300, 100], 0.32],
-    [[276, 95], 0.42],
-  ]);
+  rim(
+    m,
+    crest.gallery.at,
+    under.radius,
+    [
+      [[300, 100], 0.32],
+      [[276, 95], under.half],
+    ],
+    under.foot,
+  );
+  buildNotch(m);
   rim(m, crest.dome.at, crest.dome.r - 0.4, [
     [[326, 79], 0.2],
     [[328, 58], 0.2],

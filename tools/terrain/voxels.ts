@@ -9,12 +9,14 @@ export const RIM = 2;
 export const SPAN = TILE + 2 * RIM + 1;
 /** Metres either side of the surface that the stored distances can tell apart. */
 const DEEPEST = 8;
-const PACK = 32767 / DEEPEST;
+export const PACK = 32767 / DEEPEST;
 
 export const cache = join(process.cwd(), 'node_modules/.cache/terrain');
 type Which = Pick<Tile, 'x' | 'z' | 'under'>;
 export const voxelFile = ({ x, z, under }: Which) =>
   join(cache, `${x}_${z}${under ? '_under' : ''}.vox`);
+/** The same just as it was carved, before anything in it was mended. */
+export const rawFile = (tile: Which) => voxelFile(tile).replace(/vox$/, 'raw');
 
 /** Signed distances for one tile, a metre apart. Below zero is rock. Ordered y, then z, then x. */
 export interface Voxels {
@@ -229,20 +231,20 @@ function pack(d: number): number {
 export const unpack = (v: number) => v / PACK;
 export { pack };
 
-export function save(tile: Which, { low, tall, data }: Voxels): void {
+export function save(tile: Which, { low, tall, data }: Voxels, file = voxelFile(tile)): void {
   mkdirSync(cache, { recursive: true });
   const head = Int32Array.of(low, tall);
   writeFileSync(
-    voxelFile(tile),
+    file,
     Buffer.concat([
       Buffer.from(head.buffer),
       Buffer.from(data.buffer, data.byteOffset, data.byteLength),
     ]),
   );
 }
-export function load(tile: Which): Voxels {
-  const file = readFileSync(voxelFile(tile));
-  const bytes = new Uint8Array(file).buffer;
+export const loadRaw = (tile: Which): Voxels => load(tile, rawFile(tile));
+export function load(tile: Which, file = voxelFile(tile)): Voxels {
+  const bytes = new Uint8Array(readFileSync(file)).buffer;
   const [low = 0, tall = 0] = new Int32Array(bytes, 0, 2);
   return { low, tall, data: new Int16Array(bytes, 8) };
 }
