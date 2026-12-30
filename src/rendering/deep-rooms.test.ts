@@ -4,6 +4,7 @@ import type { SeaGlow, Vec3 } from '../contracts';
 import {
   between,
   createRooms,
+  FEW_GLOWS,
   FROM_ABOVE,
   FROM_BELOW,
   pastEmbers,
@@ -130,6 +131,43 @@ describe('the nearest lights', () => {
     rooms.setDetail(false);
     rooms.settle({ x: 0, y: 0, z: 0 }, 400);
     expect(uniforms.seaGlowCount.value).toBe(4);
+  });
+
+  it('leaves out those that shine on nothing in the picture, without making others brighter', () => {
+    const uniforms = roomUniforms();
+    const rooms = createRooms(uniforms);
+    rooms.set(row, { from: [0, 0, 0], part: 0 });
+    const hues = () =>
+      uniforms.seaGlowAt.value.map(({ x }, i) => [x, uniforms.seaGlowHue.value[i]?.x] as const);
+    rooms.settle({ x: 0, y: 0, z: 0 }, 20);
+    const all = new Map(hues());
+    const asked: number[] = [];
+    rooms.settle({ x: 0, y: 0, z: 0 }, 20, ([x], radius) => {
+      asked.push(radius);
+      return x > 60;
+    });
+    const count = uniforms.seaGlowCount.value;
+    expect(count).toBeGreaterThan(0);
+    expect(count).toBeLessThan(8);
+    for (const [x, power] of hues().slice(0, count)) {
+      expect(x).toBeGreaterThan(60);
+      expect(power).toBe(all.get(x));
+    }
+    // Everything that it lights is inside of the ball.
+    for (const radius of asked) expect(radius).toBeGreaterThan(8 * Math.sqrt(30));
+    // The deepest water mirrors lights that are not in the picture themselves.
+    rooms.settle({ x: 0, y: 0, z: 0 }, 400, () => false);
+    expect(uniforms.seaGlowCount.value).toBe(8);
+  });
+
+  it('puts out the first ones when they are not in use', () => {
+    const uniforms = roomUniforms();
+    const rooms = createRooms(uniforms);
+    rooms.set(row.slice(0, 3), { from: [0, 0, 0], part: 0 });
+    rooms.settle({ x: 0, y: 0, z: 0 }, 20);
+    rooms.settle({ x: 0, y: 0, z: 0 }, 20, () => false);
+    expect(uniforms.seaGlowCount.value).toBe(0);
+    for (const hue of uniforms.seaGlowHue.value.slice(0, FEW_GLOWS)) expect(hue.length()).toBe(0);
   });
 
   it('weighs fires that flicker among the lights that stand still', () => {
