@@ -114,6 +114,9 @@
   line-height: 1;
 }
 /* Words on the water, as on the title. One of them is gold and underlined, and never two. */
+#ui-root .pause-home .menu-action[hidden] {
+  display: none;
+}
 .pause-home .menu-action {
   width: auto;
   padding: 0.24em 0;

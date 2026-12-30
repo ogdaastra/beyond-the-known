@@ -145,3 +145,32 @@ it('ends with a blow, without air in the tank, and with anything that takes them
   expect(chest.holding).toBe(false);
   expect(heard('hold_gasp')).toBe(2);
 });
+
+it('gasps for air once what they held it for is over, whether or not they still did', () => {
+  let over = false;
+  chest = new HeldBreath({
+    free: () => about.free,
+    pace: () => about.pace,
+    fear: () => about.fear,
+    relieved: () => over,
+  });
+  chest.init({
+    bus,
+    clock: { paused: false },
+    input: { isDown: () => about.down },
+    audio: { play: (cue: string) => played.push(cue) },
+    survival: about,
+  } as unknown as GameServices);
+  wait(3, true);
+  over = true;
+  chest.relieve();
+  expect(chest.holding).toBe(false);
+  // The key is still down, and nobody is left to hear it.
+  wait(1, true);
+  expect(chest.holding).toBe(false);
+  expect(chest.gasp).toBe(0);
+  expect(played).toEqual(['hold_in', 'hold_relief']);
+  wait(1, false);
+  chest.relieve();
+  expect(heard('hold_relief')).toBe(2);
+});

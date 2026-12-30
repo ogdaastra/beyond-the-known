@@ -328,6 +328,8 @@ export interface RenderService {
    * the place that it stands at. `murk` shuts the light out of the water, from 0 to 1.
    */
   setDescent?(descent: { readonly over: number; readonly murk: number } | null): void;
+  /** How far the open sea has closed in, from 0 to 1. Then whatever is a few metres off is a shadow. */
+  setGloom?(share: number): void;
   /** What a window gives back of a lit room. Drawn before the world, for the pane to lay over it. */
   setReflection?(reflection: Reflection | null): void;
   /** Their own eyes in the glass of their mask, or null while they do not wear it. */
@@ -1010,6 +1012,8 @@ export interface AudioService {
   setMasterVolume(volume: number): void;
   /** These will be wanted before long, and are not worth keeping ready all the time. */
   expect?(cues: readonly AudioCueId[]): void;
+  /** As long as this is set, only these are heard out of all that has a place in the world. */
+  only?(cues: ReadonlySet<AudioCueId> | null): void;
   /** Take the fright out of what is sudden and loud. */
   soften?(on: boolean): void;
   /** What the sound is made for. All of it that has a direction is made anew. */

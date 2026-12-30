@@ -148,6 +148,13 @@ export const bodyRecordings: ReadonlyMap<AudioCueId, Recorded> = new Map<AudioCu
     vary: 0.03,
     wet: true,
   }),
+  // The same one, once there is nothing left to be afraid of.
+  ...spoken('hold_relief', 'You gasp for air.', {
+    takes: takes('body/hold-gasp', 3),
+    gain: 0.24,
+    vary: 0.03,
+    wet: true,
+  }),
   // And one that is not there any more.
   ...spoken('air_empty', 'You breathe in, and nothing comes.', {
     takes: takes('body/air-empty', 2),

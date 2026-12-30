@@ -129,8 +129,9 @@ import { attachDrift } from './rendering/materials/drift';
 import { cullTerrain } from './rendering/terrain-ranges';
 import { storyReader } from './ui/reader';
 import { attentionHud } from './ui/attention';
+import { FirstBreath } from './first-breath';
 import { FirstControls } from './ui/first-controls';
-import { showEnding, showOpening } from './ui/opening';
+import { showEnding, showRecorder } from './ui/opening';
 import { PadMenus } from './ui/pad-menu';
 import { createPauseMenu } from './ui/pause-menu';
 import { Settings } from './ui/settings';
@@ -185,7 +186,15 @@ import { FabricatorMenu } from './expedition/fabricator-menu';
 import { WallProjector } from './expedition/wall-projector';
 import { WindowSelf } from './expedition/window-self';
 import { Workshop } from './expedition/workshop';
-import { SurveyCraft, clearHull, craftOrigin, craftRoof } from './expedition/survey-craft';
+import {
+  SurveyCraft,
+  cabinFeet,
+  cabinLie,
+  clearHull,
+  craftOrigin,
+  craftRoof,
+  inCabin,
+} from './expedition/survey-craft';
 import { HandTools } from './expedition/hand-tools';
 import { ToolCell } from './expedition/tool-cell';
 import { LabPage } from './expedition/home-benches';
@@ -254,6 +263,7 @@ import {
   FarLife,
   LivingLand,
   LivingSea,
+  type Shoal,
   Mimics,
   LostLife,
   NightLife,
@@ -302,7 +312,7 @@ import { Feeling } from './feeling';
 import { Nerves } from './nerves';
 import { lastSong, oneSong, songbook } from './one-song';
 import { GiantsReef } from './giants-reef';
-import { quietSea } from './quiet-sea';
+import { quietSea, type Stretch } from './quiet-sea';
 import { CloseCalls } from './close-calls';
 import { ColdLayer } from './cold-layer';
 import { ByEar } from './by-ear';
@@ -352,6 +362,7 @@ declare global {
     __BTK__?: GameServices & {
       livingSea?: LivingSea;
       waking?: Waking;
+      first?: FirstBreath;
       memories?: Memories;
       night?: Night;
       livingLand?: LivingLand;
@@ -851,7 +862,7 @@ async function boot(launch: Launch | null): Promise<void> {
           hasReserve: () => gear.reserve,
           calmed: () => (helped() && settings.values.calmCurrents ? CALMED : 1),
           buoyant: () => (helped() && settings.values.easyAscent ? BUOYANT : 1),
-          holdsBreath: () => !!speedTest || !!chest?.holding,
+          holdsBreath: () => !!speedTest || !!chest?.holding || !!first?.airless,
           ...(suit && { suit: () => suit }),
           gust: () => cityParts?.gust(survival?.gust ?? null) ?? survival?.gust ?? null,
           toss: (at, depth, out) => stormSea?.toss(at, depth, out) ?? null,
@@ -1028,13 +1039,11 @@ async function boot(launch: Launch | null): Promise<void> {
   const removeScene = streamed ? undefined : buildRange(services, interaction, target);
 
   let lids: Eyelids | undefined;
-  const playOpening = () => {
-    showOpening(uiRoot, services, settings.values.captions, {
-      ...(arrival?.ready && { scene: arrival }),
-      // The last page gives way to eyes that open. Shown again from the menu, it gives way to that.
-      sleep: () => lids?.sleep(),
-    });
+  const readRecorder = () => {
+    showRecorder(uiRoot, services, settings.values.captions, arrival?.ready ? arrival : null);
   };
+  let first: FirstBreath | undefined;
+  let cabinLight: ((share: number) => void) | undefined;
   const lesson =
     streamed && !orbitOnly
       ? new FirstControls(uiRoot, () => settings.values.controlHints)
@@ -1086,7 +1095,8 @@ async function boot(launch: Launch | null): Promise<void> {
     VERSION,
     streamed && !orbitOnly
       ? {
-          playOpening,
+          readRecorder,
+          opening: { running: () => !!first?.running, skip: () => first?.skip() },
           ...(unstuck && {
             unstuck: () => {
               // There is nothing to be stuck in, and the way down is over in a minute.
@@ -1592,6 +1602,9 @@ async function boot(launch: Launch | null): Promise<void> {
       else benchMenu.open(bench);
     };
     const camp = new SurveyCraft(interaction, kit, open, still, BEAT);
+    cabinLight = (share) => {
+      camp.light(share);
+    };
     arrival = new Arrival({
       landing: streamed?.spawnPoint() ?? craftOrigin,
       beat: BEAT,
@@ -2099,7 +2112,8 @@ async function boot(launch: Launch | null): Promise<void> {
             !uiRoot.querySelector(MENU),
           // Sitting still costs nothing, however fast the seat goes down.
           pace: () => (bell?.inside ? 0 : (diver?.speeds ?? 0)),
-          fear: () => nerves().fear,
+          fear: () => (first?.airless ? 0 : nerves().fear),
+          relieved: () => !!first?.relieved,
         },
         () => {
           audio.hold(breathless.hush);
@@ -2823,7 +2837,48 @@ async function boot(launch: Launch | null): Promise<void> {
     const mounts = () =>
       (all ??= [...sea.mounts, ...giants.mounts, ...depths.mounts, ...(raised?.mounts ?? [])]);
     carriers = mounts;
-    bodies = () => (parts ??= [...sea.bodies, ...giants.bodies, ...depths.bodies, ...eldest]);
+    /** The shoal in the bay before the landing. It is only known once there are any. */
+    let small: Shoal | undefined;
+    const outside = ({ home }: Shoal) => Math.hypot(home[0], home[2] + 20);
+    const landing = streamed.spawnPoint();
+    if (waking) {
+      const bed = waking;
+      first = new FirstBreath(uiRoot, {
+        wake: () => bed.begin({ lie: cabinLie }, false),
+        stepOut: () => {
+          player.setDown(landing, player.saveProvider().capture().yaw);
+        },
+        cabin: (share) => cabinLight?.(share),
+        inside: () => !!player.feet && inCabin(player.feet),
+        swims: () =>
+          (player.movementMode === 'swimming' || player.movementMode === 'diving') &&
+          !vehicles?.piloted &&
+          !cabs?.aboard,
+        air: () => player.air,
+        fill: () => {
+          player.refillAir(1);
+        },
+        holds: () => !!chest?.holding,
+        noise: () => Math.max(chest?.gasp ?? 0, mic?.noise ?? 0, mic?.level ?? 0),
+        pace: () => diver?.speeds ?? 0,
+        gasp: () => {
+          chest?.relieve();
+        },
+        shoal: () => (small ??= [...sea.shoals].sort((a, b) => outside(a) - outside(b))[0]),
+        frights: () => sea.others,
+        crowd: () => Math.min(...sea.giants.map(({ far }) => far)),
+        over: () => {
+          lesson?.begin();
+        },
+        busy: () => !!uiRoot.querySelector(MENU),
+      });
+      persistence.register(first.saveProvider());
+    }
+    bodies = () =>
+      (parts ??= [
+        ...[...sea.bodies, ...giants.bodies, ...depths.bodies, ...eldest],
+        ...(first ? [first.body] : []),
+      ]);
     ridersAir = new RidersAir(mounts, senses.still);
     hitch = new Hitch({
       mounts,
@@ -2942,6 +2997,7 @@ async function boot(launch: Launch | null): Promise<void> {
       riders,
       ...(lost ? [lost] : []),
       new Dealings(senses, sea, openLife, giants, slopes, shore),
+      ...(first ? [first] : []),
       ...(habitats && peepers
         ? [
             peepers,
@@ -3080,7 +3136,18 @@ async function boot(launch: Launch | null): Promise<void> {
       const slopes = systems.find((system) => system instanceof SlopeLife);
       const song = systems.find((system) => system instanceof Song);
       const lone = systems.find((system) => system instanceof SearcherLife);
-      const stretches = [sea, deep, large, slopes, lone, elder, bell];
+      const others = [sea, deep, large, slopes, lone, elder, bell].map(
+        (one): Stretch | undefined =>
+          one && {
+            get looming() {
+              return first?.alone ? [] : one.looming;
+            },
+            get dens() {
+              return first?.alone || !('dens' in one) ? [] : one.dens;
+            },
+          },
+      );
+      const stretches = [...others, first];
       looming = () => stretches.flatMap((each) => each?.looming ?? []);
       const out = (at: Vec3) => !enclosureAt(kit, at) && !inHollow([...at]) && !inSounding([...at]);
       const moving = () => [
@@ -3315,6 +3382,11 @@ async function boot(launch: Launch | null): Promise<void> {
           );
           throw error;
         }
+        if (launch.fresh && first) {
+          player.setDown(cabinFeet, cabinLie().room);
+          first.arm();
+          lids?.sleep();
+        }
         await streamed?.settled();
       },
       listen() {
@@ -3327,10 +3399,8 @@ async function boot(launch: Launch | null): Promise<void> {
         canvas.focus({ preventScroll: true });
         clock.setPaused(false);
         bus.emit('engine:paused', { paused: false });
-        if (launch.fresh) {
-          playOpening();
-          lesson?.begin();
-        } else services.input.requestPointerLock();
+        services.input.requestPointerLock();
+        if (launch.fresh) first?.begin();
       },
     },
   );
@@ -3418,6 +3488,7 @@ async function startScene(
     const vehicles = systems.find((system) => system instanceof Vehicles);
     const chase = systems.find((system) => system instanceof ChaseView);
     const waking = systems.find((system) => system instanceof Waking);
+    const first = systems.find((system) => system instanceof FirstBreath);
     const memories = systems.find((system) => system instanceof Memories);
     const night = systems.find((system) => system instanceof Night);
     const bell = systems.find((system) => system instanceof DivingBell);
@@ -3465,6 +3536,7 @@ async function startScene(
       ...(vehicles && { vehicles }),
       ...(chase && { chase }),
       ...(waking && { waking }),
+      ...(first && { first }),
       ...(memories && { memories }),
       ...(night && { night }),
       ...(parted && { standingSea: parted }),
