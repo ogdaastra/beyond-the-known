@@ -951,7 +951,19 @@ export class Scenery implements GameSystem {
           )
             continue;
           const high = Math.min(tall, 7);
-          if (stance !== 'wall' && stance !== 'roof' && covered(x, floor, z, high)) continue;
+          if (stance === 'roof' || stance === 'wall') {
+            // What hangs down would come through a vault, or through the masonry before the rock.
+            const out = 0.35 * girth * wideOf(k);
+            const [px, pz] =
+              stance === 'wall' ? [at.x + 0.3 * normal.x, at.z + 0.3 * normal.z] : [at.x, at.z];
+            if (
+              [0, 1, 2, 3, 4].some((q) => {
+                const [a, b] = q ? [Math.cos(q * 1.571) * out, Math.sin(q * 1.571) * out] : [0, 0];
+                return covered(px + a, at.y - tall, pz + b, tall);
+              })
+            )
+              continue;
+          } else if (covered(x, floor, z, high)) continue;
           if (
             (kind.tall || solid) &&
             [0, 1, 2, 3].some((q) =>

@@ -157,6 +157,29 @@ function wider(edge: readonly Vec2[], by: number): P2[] {
     return [x + ((x - cx) / d) * by, z + ((z - cz) / d) * by];
   });
 }
+/** Where a lump of rock would come up through the middle of a floor: the place, its level and how wide. */
+const scraped: readonly (readonly [x: number, level: number, z: number, r: number])[] = [
+  [209.6, COURT, 144.4, 2.8],
+  [178, COURT, 73.2, 2.6],
+  [192.4, COURT, 157.6, 2.1],
+  [190, COURT, 132.8, 1.9],
+  [181.2, COURT, 119.2, 1.8],
+  [176, COURT, 26.4, 1.9],
+  [252, COURT, 12.8, 1.6],
+  [254, COURT, 125.2, 1.7],
+  [272, COURT, 136.8, 1.6],
+  [219.6, COURT, 150, 1.5],
+  [238.4, ROOF, 162, 2.6],
+  [243.6, ROOF, 162.4, 2.4],
+  [317.2, ROOF, 187.2, 2.3],
+  [316, ROOF, 192.8, 1.7],
+  [315.2, ROOF, 198, 1.5],
+  [226.8, ROOF, 178, 1.5],
+  [345.6, 92.1, 63.2, 1.8],
+  [331.2, 84, 70, 1.9],
+  [330.2, 84, 72.4, 1.6],
+];
+
 /** The corners of a stair, with a few more where it turns. */
 const turning = (way: Way): Way => {
   const { spots } = traced(way);
@@ -399,5 +422,7 @@ export function pieces(): Piece[] {
       5,
     ),
   );
+  for (const [x, level, z, r] of scraped)
+    list.push(blob([x, level + 0.3, z], [r, 1.3, r], { floor: level - 0.4, wild: 0, k: 0.3 }));
   return list;
 }
