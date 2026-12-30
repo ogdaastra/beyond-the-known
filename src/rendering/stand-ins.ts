@@ -208,6 +208,8 @@ void main() { colour = vec4(0.3, 0.4, 0.4, 1.0); }`;
 /** The parts of three's own program that are used here. Its types leave them out. */
 interface Program {
   program: WebGLProgram | undefined;
+  readonly vertexShader?: WebGLShader;
+  readonly fragmentShader?: WebGLShader;
   getUniforms(): object;
   getAttributes(): Readonly<Record<string, { readonly location: number }>>;
 }
@@ -230,6 +232,12 @@ interface Short {
   used: boolean;
   /** How often it was tried to draw with it, without success. */
   tries: number;
+  /** What it was tried with. */
+  with?: Last;
+}
+interface Last {
+  readonly object: Object3D;
+  readonly scene: unknown;
 }
 /** One of three's programs, and those that can stand in for it, the shortest first. */
 interface Cast {
@@ -305,8 +313,8 @@ export function createStandIns(renderer: WebGLRenderer) {
   let on = !!background;
   /** Nobody sees what is drawn now, and all of the short ones have their turn. */
   let rehearsing: number | null = null;
-  /** What was drawn first with each of three's programs, and in which scene. */
-  const first = new Map<Program, { readonly object: Object3D; readonly scene: unknown }>();
+  /** What was last drawn with each of three's own programs, and in which scene. */
+  const last = new Map<Program, Last>();
   let learning = true;
   /** Those that the driver is building. */
   const waiting = new Map<Short, Cast>();
@@ -320,9 +328,18 @@ export function createStandIns(renderer: WebGLRenderer) {
     return shader ? (gl.getShaderSource(shader) ?? '') : '';
   }
 
+  /**
+   * The same for one of three's programs. Which shader is which is not asked, because that waits for
+   * everything that the driver still has to do, and with a few hundred programs loading would crawl.
+   */
+  const textOf = ({ program, vertexShader, fragmentShader }: Program, type: number): string => {
+    const shader = type === gl.VERTEX_SHADER ? vertexShader : fragmentShader;
+    return program && shader ? (gl.getShaderSource(shader) ?? '') : sourceOf(program, type);
+  };
+
   /** The short ones that are worth building for this program, each with its shader. */
   function wanted(general: Program) {
-    const whole = sourceOf(general.program, gl.FRAGMENT_SHADER);
+    const whole = textOf(general, gl.FRAGMENT_SHADER);
     const cast: Cast = {
       general,
       fog: Number(/#define SEA_FOG_SCALE ([\d.]+)/.exec(whole)?.[1] ?? 1),
@@ -349,7 +366,7 @@ export function createStandIns(renderer: WebGLRenderer) {
   /** Have the driver build a program with another fragment shader than it has. */
   function link(general: Program, fragment: string, still = false): WebGLProgram | null {
     const raw = gl.createProgram();
-    const vertex = sourceOf(general.program, gl.VERTEX_SHADER);
+    const vertex = textOf(general, gl.VERTEX_SHADER);
     const sources = [
       [gl.VERTEX_SHADER, still ? stilled(vertex) : vertex],
       [gl.FRAGMENT_SHADER, fragment],
@@ -417,7 +434,8 @@ export function createStandIns(renderer: WebGLRenderer) {
   const fresh = (i: number) =>
     [...casts.values()].flatMap((cast) => {
       const short = cast?.shorts[i];
-      const known = cast && first.get(cast.general);
+      const known = cast && last.get(cast.general);
+      if (short && known && short.with !== known) Object.assign(short, { with: known, tries: 0 });
       return short?.program && !short.used && short.tries < TRIES && known
         ? [{ short, ...known }]
         : [];
@@ -485,8 +503,8 @@ export function createStandIns(renderer: WebGLRenderer) {
     const cast = roles.get(material);
     const short = cast?.shorts.find(({ program }) => program && program === currentProgram);
     if (short) short.used = true;
-    else if (learning && currentProgram && !first.has(currentProgram))
-      first.set(currentProgram, { object, scene });
+    else if (learning && currentProgram && last.get(currentProgram)?.object !== object)
+      last.set(currentProgram, { object, scene });
   };
   if (background) renderer.renderBufferDirect = drawn;
 
@@ -535,7 +553,7 @@ export function createStandIns(renderer: WebGLRenderer) {
     /** The same for what has been drawn by now, without waiting for any of it. */
     begin(): void {
       if (!background) return;
-      for (const general of first.keys()) {
+      for (const general of last.keys()) {
         if (casts.has(general)) continue;
         const all = enlist(general);
         made.of += all.length;
@@ -575,7 +593,7 @@ export function createStandIns(renderer: WebGLRenderer) {
       const unused = [...casts.values()].some(
         (cast) =>
           cast &&
-          first.has(cast.general) &&
+          last.has(cast.general) &&
           cast.shorts.some(({ program, used }) => program && !used),
       );
       if (!unused) return;
@@ -603,20 +621,20 @@ export function createStandIns(renderer: WebGLRenderer) {
         trials.set(general, {});
         const flat = link(general, FLAT);
         if (flat) building.push([general, 'flat', flat]);
-        let fragment = sourceOf(general.program, gl.FRAGMENT_SHADER);
+        let fragment = textOf(general, gl.FRAGMENT_SHADER);
         const fog = Number(/#define SEA_FOG_SCALE ([\d.]+)/.exec(fragment)?.[1] ?? 1);
         const before = fragment;
         for (const rest of [...RESTS, uniform('seaEyeDepth', '0.0'), NO_GLOWS, ...FLEETING])
           if (rest.holds(values, camera, fog)) fragment = rest.without(fragment) ?? fragment;
         const shortest = fragment === before ? null : link(general, fragment);
         if (shortest) building.push([general, 'shortest', shortest]);
-        if (sourceOf(general.program, gl.VERTEX_SHADER).includes(STILL)) {
+        if (textOf(general, gl.VERTEX_SHADER).includes(STILL)) {
           const short = casts
             .get(general)
             ?.shorts.find(({ rests }) => rests.every((rest) => rest.holds(values, camera, fog)));
           const still = link(
             general,
-            sourceOf(short?.raw ?? general.program, gl.FRAGMENT_SHADER),
+            short ? sourceOf(short.raw, gl.FRAGMENT_SHADER) : textOf(general, gl.FRAGMENT_SHADER),
             true,
           );
           if (still) building.push([general, 'still', still]);
@@ -645,7 +663,7 @@ export function createStandIns(renderer: WebGLRenderer) {
       if (!background || made.duringPlay) return made.duringPlay;
       const longest = [...trials.keys()]
         .filter(({ program }) => program)
-        .map((general) => ({ general, whole: sourceOf(general.program, gl.FRAGMENT_SHADER) }))
+        .map((general) => ({ general, whole: textOf(general, gl.FRAGMENT_SHADER) }))
         .sort((a, b) => b.whole.length - a.whole.length)
         .slice(0, FRESH);
       const results: string[] = [];
@@ -684,7 +702,7 @@ export function createStandIns(renderer: WebGLRenderer) {
     /** Loading is over. From now on it does not matter what is drawn first with which shader. */
     settle(): void {
       learning = false;
-      first.clear();
+      last.clear();
     },
     /** Call once a frame. */
     advance(): void {
