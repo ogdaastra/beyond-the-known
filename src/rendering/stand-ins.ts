@@ -63,7 +63,7 @@ const GONE = 6;
  * it a surface makes up for.
  */
 function farFromRooms(values: Values, camera: Camera, fog: number): boolean {
-  const { seaEyeDepth, seaEyeLoss, seaTop } = values;
+  const { seaEyeDepth, seaEyeLoss, seaTop, skinHide } = values;
   if (!seaEyeDepth) return false;
   const depth = seaEyeDepth.value as number;
   // From the air one looks into water that is as clear as the first metres.
@@ -73,7 +73,9 @@ function farFromRooms(values: Values, camera: Camera, fog: number): boolean {
   };
   const height = camera.matrixWorld.elements[13];
   const down = Math.max(depth, ((seaTop?.value ?? 0) as number) - height);
-  return down + GONE / (fog * Math.min(y, z)) < ROOMS_FROM;
+  // Kinds of animals that share a shader each have a share of their own.
+  const own = skinHide ? (skinHide.value as Vector).z : fog;
+  return down + GONE / (own * Math.min(y, z)) < ROOMS_FROM;
 }
 
 /** In the shader of everything that stands in water. See `roomWater`. */

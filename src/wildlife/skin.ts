@@ -1,4 +1,11 @@
-import { Color, MeshStandardMaterial, type ColorRepresentation, type IUniform } from 'three';
+import {
+  Color,
+  MeshStandardMaterial,
+  Vector3,
+  type ColorRepresentation,
+  type IUniform,
+} from 'three';
+import { join, share } from './kinds';
 
 /** Colour and grain that no two square metres share. Works in the animal's own frame. */
 const grain = /* glsl */ `
@@ -414,15 +421,28 @@ export function hide(roughness = 0.62): MeshStandardMaterial {
 
 /**
  * Movement, markings and light for a skin. The renderer adds fog and sea light to a material
- * when its mesh is added, so call this straight after that.
+ * when its mesh is added, so call this straight after that. With `herd`, it has `live` and `move` for
+ * each of many, and shares its shader with other kinds if it can.
  */
-export function enliven(material: MeshStandardMaterial, coat: Hide, time: { value: number }): void {
+export function enliven(
+  material: MeshStandardMaterial,
+  coat: Hide,
+  time: { value: number },
+  herd = false,
+): void {
   const { frame, marks, depth = 0.35, glow, name, uniforms = {} } = coat;
   const base = material.onBeforeCompile.bind(material);
   const tint = { value: new Color(glow) };
+  const kind = herd ? share(coat) : null;
+  const place = kind && join(kind, `${String(material.side)}${String(material.transparent)}`);
+  const own = place && {
+    skinKind: { value: place.index },
+    skinHide: { value: new Vector3(marks, depth, frame.fogScale ?? 1) },
+  };
   material.onBeforeCompile = (shader, renderer) => {
     base(shader, renderer);
-    Object.assign(shader.uniforms, { skinTime: time, skinGlow: tint }, uniforms);
+    const all = place?.company.shader;
+    Object.assign(shader.uniforms, { skinTime: time, skinGlow: tint }, uniforms, own);
     shader.vertexShader =
       `attribute float glow;
       attribute vec2 limb;
@@ -431,36 +451,37 @@ export function enliven(material: MeshStandardMaterial, coat: Hide, time: { valu
       varying float skinGlowing;
       varying vec2 skinSelf;
       float skinLight = 1.0;
-      ${frame.head}
+      ${all ? `uniform vec3 skinHide;\n${all.head}` : frame.head}
       ` +
       shader.vertexShader
         .replace(
           '#include <beginnormal_vertex>',
           `#include <beginnormal_vertex>
-          ${frame.normal}
+          ${all ? '' : frame.normal}
           skinPoint = position;
           skinSelf = vec2(0.0);
           #ifdef USE_INSTANCING
             // No two are quite the same size, so that is what tells one from another.
             float skinSize = length(instanceMatrix[1].xyz) - 1.0;
             skinSelf = sin(skinSize * vec2(61.0, 97.0));
-          #endif`,
+          #endif
+          ${all ? `vec3 skinMoved = position;\nskinOwn = vec4(0.0);\n${all.move}` : ''}`,
         )
         .replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-          ${frame.position}
+          ${all ? 'transformed = skinMoved;' : frame.position}
           skinGlowing = glow * skinLight;`,
         );
-    if (frame.fogScale !== undefined) {
+    if (all || frame.fogScale !== undefined) {
       // The scale belongs to the whole skin. Water fog uses it directly in the fragment shader.
-      shader.fragmentShader =
-        `#define SEA_FOG_SCALE ${frame.fogScale.toFixed(3)}\n` + shader.fragmentShader;
+      const thin = all ? 'skinHide.z' : (frame.fogScale ?? 1).toFixed(3);
+      shader.fragmentShader = `#define SEA_FOG_SCALE ${thin}\n` + shader.fragmentShader;
       shader.vertexShader = shader.vertexShader.replace(
         '#include <fog_vertex>',
         `#include <fog_vertex>
         #ifdef USE_FOG
-          vFogDepth *= ${frame.fogScale.toFixed(3)};
+          vFogDepth *= ${thin};
         #endif`,
       );
     }
@@ -469,20 +490,20 @@ export function enliven(material: MeshStandardMaterial, coat: Hide, time: { valu
       varying vec3 skinPoint;
       varying float skinGlowing;
       varying vec2 skinSelf;
-      ${frame.shared ?? ''}
+      ${all ? 'uniform int skinKind;\nuniform vec3 skinHide;\nvarying vec4 skinOwn;' : (frame.shared ?? '')}
       ${grain}
       ` +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
-          vec3 skinWay = skinGrown(skinPoint * ${marks.toFixed(3)});
+          vec3 skinWay = skinGrown(skinPoint * ${all ? 'skinHide.x' : marks.toFixed(3)});
           float skinMark = skinNoise(skinWay);
           float skinFine = skinNoise(skinWay * 4.3 + 7.0);
-          diffuseColor.rgb *= 1.0 + ${depth.toFixed(3)} * (1.3 * smoothstep(0.2, 0.8, skinMark) + 0.7 * skinFine - 1.0);
+          diffuseColor.rgb *= 1.0 + ${all ? 'skinHide.y' : depth.toFixed(3)} * (1.3 * smoothstep(0.2, 0.8, skinMark) + 0.7 * skinFine - 1.0);
           // Some of a kind are paler or darker, and warmer or colder.
           diffuseColor.rgb *= 1.0 + 0.13 * skinSelf.x + 0.055 * skinSelf.y * vec3(1.0, 0.1, -1.1);
-          ${frame.tone ?? ''}`,
+          ${all ? all.tone : (frame.tone ?? '')}`,
         )
         .replace(
           '#include <normal_fragment_maps>',
@@ -493,10 +514,10 @@ export function enliven(material: MeshStandardMaterial, coat: Hide, time: { valu
           '#include <opaque_fragment>',
           `#include <opaque_fragment>
           float skinShine = skinGlowing;
-          ${frame.shine ?? ''}
+          ${all ? all.shine : (frame.shine ?? '')}
           gl_FragColor.rgb += skinGlow * skinShine * (0.75 + 0.5 * skinFine);`,
         );
   };
-  material.customProgramCacheKey = () => `hide-${name}`;
+  material.customProgramCacheKey = () => (place ? `hides-${place.company.name}` : `hide-${name}`);
   material.needsUpdate = true;
 }

@@ -1,4 +1,9 @@
-import { DoubleSide, MeshLambertMaterial, type WebGLProgramParametersWithUniforms } from 'three';
+import {
+  DoubleSide,
+  MeshLambertMaterial,
+  Vector2,
+  type WebGLProgramParametersWithUniforms,
+} from 'three';
 import { heart } from './hollow/plan';
 import { SWELL } from './hollow/realm';
 
@@ -78,10 +83,12 @@ export function glowing({
     BTK_STONE: 0,
     BTK_HEWN: 1,
     SEA_OWN_LAMPS: '',
-    // Two of these with other numbers in them are two programs. The renderer tells them by this.
-    BTK_GLOW: `${base.toFixed(3)}_${swing.toFixed(3)}_${String(clear)}`.replaceAll('.', '_'),
+    // Those that one looks into have more in them. The renderer tells the two by this.
+    BTK_GLOW: String(clear),
   };
   const power = { value: 1 };
+  /** How bright it always is, and how much more it gets as the wave comes past. */
+  const range = { value: new Vector2(base, swing) };
   material.userData['grow'] = (shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, {
       glowClock: clock,
@@ -89,6 +96,7 @@ export function glowing({
       glowSteady: steady,
       glowStrength: strength,
       glowPower: power,
+      glowRange: range,
     });
     shader.vertexShader =
       'varying vec3 glowAt;\n' +
@@ -102,7 +110,7 @@ export function glowing({
         #endif`,
       );
     shader.fragmentShader =
-      'varying vec3 glowAt;\nuniform float glowClock, glowCalm, glowPower, glowSteady, glowStrength;\n' +
+      'varying vec3 glowAt;\nuniform float glowClock, glowCalm, glowPower, glowSteady, glowStrength;\nuniform vec2 glowRange;\n' +
       (clear ? clouds : '') +
       shader.fragmentShader.replace(
         '#include <emissivemap_fragment>',
@@ -123,7 +131,7 @@ export function glowing({
             : ''
         }
         totalEmissiveRadiance += vColor.rgb * glowBody * glowPower * glowStrength *
-          (${base.toFixed(3)} + ${swing.toFixed(3)} * mix(mix(glowWave, 0.3, glowCalm), 0.46, glowSteady));`,
+          (glowRange.x + glowRange.y * mix(mix(glowWave, 0.3, glowCalm), 0.46, glowSteady));`,
       );
   };
   return Object.assign(material, { power });
