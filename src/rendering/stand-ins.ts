@@ -199,11 +199,45 @@ const FLEETING: readonly Rest[] = [uniform('deepZone', '0.0'), ...NO_LAMPS];
 /** What the shader of a plant asks for, see `GROW_STILL` in the scenery. */
 const STILL = 'GROW_STILL';
 /** What the speed test can draw everything solid with instead of its own shader. */
-export type Paint = 'flat' | 'shortest' | 'fresh' | 'still';
+export type Paint = 'flat' | 'handed' | 'shortest' | 'fresh' | 'still';
 const FLAT = `#version 300 es
 precision mediump float;
 out vec4 colour;
 void main() { colour = vec4(0.3, 0.4, 0.4, 1.0); }`;
+
+/**
+ * The same colour, but from a shader that is still given everything that the corners of a triangle
+ * hand on. The graphics card keeps all of that for each triangle, however small. This tells what it
+ * costs apart from what is worked out with it.
+ */
+export function handed(fragment: string): string | null {
+  const main = fragment.search(/\bvoid\s+main\s*\(/);
+  if (main < 0) return null;
+  const before = fragment.slice(0, main);
+  // Each is added up under the same conditions that it is declared under.
+  const sums = before.split('\n').flatMap((line) => {
+    if (/^\s*#\s*(if|ifdef|ifndef|elif|else|endif)\b/.test(line)) return [line];
+    const [, type = '', names = ''] =
+      /^\s*(?:varying|in)\s+(?:(?:highp|mediump|lowp)\s+)?(float|vec[234])\s+([\w\s,]+);/.exec(
+        line,
+      ) ?? [];
+    return (
+      names
+        .split(',')
+        .map((name) => name.trim())
+        // Many are declared for all kinds of surfaces, and used by none of these.
+        .filter((name) => name && fragment.split(new RegExp(`\\b${name}\\b`)).length > 2)
+        .map((name) =>
+          type === 'float' ? `all += ${name};` : `all += dot(${name}, ${type}(1.0));`,
+        )
+    );
+  });
+  return `${before}void main() {
+float all = 0.0;
+${sums.join('\n')}
+gl_FragColor = vec4(0.3 + 0.001 * fract(all), 0.4, 0.4, 1.0);
+}`;
+}
 
 /** The parts of three's own program that are used here. Its types leave them out. */
 interface Program {
@@ -448,15 +482,18 @@ export function createStandIns(renderer: WebGLRenderer) {
   /** Three's own program, by one that the speed test has put in its place. */
   const owners = new Map<Program, Program>();
   let paint: Paint | null = null;
+  /** What that is for, or everything. */
+  let painted: ((object: Object3D) => boolean) | null = null;
 
   /** Whether the speed test has something of its own to draw this with. */
-  function tried(material: Material, camera: Camera): boolean {
+  function tried(material: Material, camera: Camera, object: Object3D): boolean {
     const kept = renderer.properties.get(material) as Kept;
     const now = kept.currentProgram;
     if (!now) return false;
     const general = owners.get(now) ?? roles.get(material)?.general ?? now;
     if (!material.transparent) noted?.set(general, { values: kept.uniforms, camera });
-    const next = (paint && !material.transparent && trials.get(general)?.[paint]) || null;
+    const other = paint && !material.transparent && (painted?.(object) ?? true) ? paint : null;
+    const next = (other && trials.get(general)?.[other]) || null;
     const back = owners.has(now) ? general : now;
     if ((next ?? back) !== now) {
       kept.currentProgram = next ?? back;
@@ -496,7 +533,7 @@ export function createStandIns(renderer: WebGLRenderer) {
 
   const draw = renderer.renderBufferDirect.bind(renderer);
   const drawn: typeof draw = (camera, scene, geometry, material, object, group) => {
-    if (!(noted || trials.size) || !tried(material, camera)) choose(material, camera);
+    if (!(noted || trials.size) || !tried(material, camera, object)) choose(material, camera);
     draw(camera, scene, geometry, material, object, group);
     if (rehearsing === null && !learning) return;
     const { currentProgram } = renderer.properties.get(material) as Kept;
@@ -606,7 +643,7 @@ export function createStandIns(renderer: WebGLRenderer) {
     },
     made,
     /**
-     * Only for the speed test: build, for all that is solid in this view, a shader that paints it in
+     * Only for the speed test: build, for all that is solid in this view, two shaders that paint it in
      * one colour and the shortest one that would still do. `show` draws the view.
      */
     async audition(show: () => void): Promise<void> {
@@ -622,6 +659,9 @@ export function createStandIns(renderer: WebGLRenderer) {
         const flat = link(general, FLAT);
         if (flat) building.push([general, 'flat', flat]);
         let fragment = textOf(general, gl.FRAGMENT_SHADER);
+        const given = handed(fragment);
+        const holding = given === null ? null : link(general, given);
+        if (holding) building.push([general, 'handed', holding]);
         const fog = Number(/#define SEA_FOG_SCALE ([\d.]+)/.exec(fragment)?.[1] ?? 1);
         const before = fragment;
         for (const rest of [...RESTS, uniform('seaEyeDepth', '0.0'), NO_GLOWS, ...FLEETING])
@@ -695,9 +735,10 @@ export function createStandIns(renderer: WebGLRenderer) {
       }
       return (made.duringPlay = results.join(', '));
     },
-    /** Draw with those, or with `null` as always. */
-    wear(next: Paint | null): void {
+    /** Draw with those, or with `null` as always. `whom` says which things, if not all of them. */
+    wear(next: Paint | null, whom: ((object: Object3D) => boolean) | null = null): void {
       paint = next;
+      painted = whom;
     },
     /** Loading is over. From now on it does not matter what is drawn first with which shader. */
     settle(): void {

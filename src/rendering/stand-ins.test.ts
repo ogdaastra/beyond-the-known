@@ -1,6 +1,6 @@
 import { MeshBasicMaterial, PerspectiveCamera, Vector3, Vector4, type WebGLRenderer } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createStandIns, ROOMS, SETS, settled, turnOf } from './stand-ins';
+import { createStandIns, handed, ROOMS, SETS, settled, turnOf } from './stand-ins';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -16,6 +16,30 @@ it('makes a constant of one uniform and leaves the others', () => {
   );
   expect(settled('uniform float ab;\nfloat a = ab;', 'a', '0.0')).toBeNull();
   expect(settled('uniform vec4 a[3];', 'a', '0.0')).toBeNull();
+});
+
+it('keeps what the corners hand on, under the same conditions, and nothing else', () => {
+  const text = handed(`precision highp float;
+varying vec3 seaPosition;
+#ifdef USE_FOG
+  varying float vFogDepth, far, spare;
+#endif
+uniform float a;
+void main() {
+  #ifdef USE_FOG
+    if (vFogDepth > far) discard;
+  #endif
+  gl_FragColor = vec4(seaPosition * a, 1.0);
+}`);
+  expect(text).toContain(`float all = 0.0;
+all += dot(seaPosition, vec3(1.0));
+#ifdef USE_FOG
+all += vFogDepth;
+all += far;
+#endif
+`);
+  expect(text).not.toContain('seaPosition * a');
+  expect(handed('const float a = 1.0;')).toBeNull();
 });
 
 it('finds everything that can rest in the shaders of the game', () => {

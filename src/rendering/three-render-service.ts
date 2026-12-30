@@ -76,7 +76,7 @@ import { roomHands, roomShare } from './deep-rooms';
 import { clearSight } from './sea-optics';
 import { settle } from './settle';
 import { drawsInSoftware, seesOut, surfaceShows, transparentOrder } from './sea-view';
-import { createAudit, type Change } from './audit';
+import { createAudit, isNamed, type Change } from './audit';
 import { applyHeightFog, createAtmosphere } from './atmosphere';
 import { createDaylight, SkyLook } from './daylight';
 import { PlaceLight } from './place-light';
@@ -299,7 +299,9 @@ export function createThreeRenderService(
       fit();
     },
     (lack) => {
-      seaLight.spare(renderer, lack);
+      seaLight.spare(lack);
+      const { paint = spared?.paint ?? null, painted } = lack ?? {};
+      standIns?.wear(paint, painted ? (object) => isNamed(object, painted) : null);
     },
   );
   const delivery = createDelivery();
