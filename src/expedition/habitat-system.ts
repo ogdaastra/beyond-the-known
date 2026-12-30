@@ -610,12 +610,12 @@ export class HabitatSystem implements GameSystem, AirPocket {
   }
   /** Why a home cannot let go of the bottom just now, as far as its doors are concerned. */
   ajar(home: Home): string | null {
-    const locks = this.standing.get(home)?.locks.values() ?? [];
-    for (const lock of locks) {
-      if (lock.moving) return 'Wait for the airlock first.';
-      if (lock.flooded || lock.water) return 'Drain the airlock first.';
-    }
-    return null;
+    const locks = [...(this.standing.get(home)?.locks.values() ?? [])];
+    return locks.some(({ moving }) => moving) ? 'Wait for the airlock first.' : null;
+  }
+  /** Shuts every airlock to the sea, and leaves no water in any of them. */
+  batten(home: Home): void {
+    for (const lock of this.standing.get(home)?.locks.values() ?? []) lock.settle();
   }
 
   private raise(services: GameServices, home: Home): Standing {

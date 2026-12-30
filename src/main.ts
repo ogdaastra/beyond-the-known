@@ -151,7 +151,7 @@ import { Chimes } from './expedition/chimes';
 import { HabitatSystem } from './expedition/habitat-system';
 import { Shudder } from './expedition/shudder';
 import { sinkHomes } from './expedition/sinking';
-import type { SinkingSystem } from './expedition/sinking/sinking-system';
+import { SinkingSystem } from './expedition/sinking/sinking-system';
 import { HomeWalls } from './expedition/home-walls';
 import { roofsOf } from './expedition/home-panes';
 import { HomePage } from './expedition/home-page';
@@ -1068,7 +1068,8 @@ async function boot(launch: Launch | null): Promise<void> {
           ...(unstuck && {
             unstuck: () => {
               // There is nothing to be stuck in, and the way down is over in a minute.
-              if (!sinking?.active && !bell?.free()) unstuck.free();
+              if (sinking?.active) return;
+              if (!bell?.free()) unstuck.free();
             },
           }),
           ...(mic && { mic }),
@@ -1841,7 +1842,7 @@ async function boot(launch: Launch | null): Promise<void> {
         vehicles?.changed();
         cabs?.changed();
       },
-      aboard: () => !!cabs?.aboard || !!vehicles?.piloted,
+      aboard: () => !!cabs?.aboard || !!vehicles?.piloted || !!sinking?.active,
       focus: () => (vehicles?.active || seat?.taken ? 'use' : interaction.kind),
       called: () => snapper?.builds ?? input.wasPressed('build'),
       list: () => menu?.openBuilding(),
@@ -2009,6 +2010,7 @@ async function boot(launch: Launch | null): Promise<void> {
         }
       },
       still,
+      adrift: () => !!sinking?.active,
     };
     survival = new SurvivalSystem(uiRoot, kit, interaction, rescue);
     const wayBack = new WayBack(uiRoot, kit, rescue);
@@ -3341,6 +3343,7 @@ async function startScene(
     const memories = systems.find((system) => system instanceof Memories);
     const night = systems.find((system) => system instanceof Night);
     const bell = systems.find((system) => system instanceof DivingBell);
+    const adrift = systems.find((system) => system instanceof SinkingSystem);
     const parted = systems.find((system) => system instanceof StandingSea);
     const wornPaths = systems.find((system) => system instanceof WornPaths);
     const suits = systems.find((system) => system instanceof FirstPersonKit)?.wears;
@@ -3368,6 +3371,7 @@ async function startScene(
       ...(riders && { riders }),
       ...(lostLife && { lostLife }),
       ...(bell && { bell }),
+      ...(adrift && { sinking: adrift }),
       ...(bellLines && { bellLines }),
       ...(bellows && { bellows }),
       ...(snapper && { snapper }),

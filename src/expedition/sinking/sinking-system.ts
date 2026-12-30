@@ -10,7 +10,7 @@ import {
 import type { Expedition } from '../expedition';
 import type { Adrift, HabitatSystem } from '../habitat-system';
 import type { HomeView } from '../habitat-view';
-import type { Ground, Home } from '../habitats';
+import { berthKey, type Ground, type Home } from '../habitats';
 import type { Bunk } from '../waking';
 import { relocate, touchdown, type Aim } from './journey';
 import type { Landing } from './landing';
@@ -64,7 +64,7 @@ export interface Company {
   /** Sand comes out of the ceiling. */
   sand(hard: number): void;
   wake(bunk: Bunk): Promise<void>;
-  /** The gamepad, and whatever else can be felt. */
+  /** Puts whatever is docked at its berth again. */
   readonly moor: () => void;
 }
 
@@ -136,13 +136,13 @@ export class SinkingSystem implements GameSystem {
 
   /** From the moment that the cables go until they are on their feet at the bottom. */
   get active(): boolean {
-    return !!this.journey && !this.journey.adrift.rests;
+    return !!this.journey && this.journey.stage !== 'comes round';
   }
 
   /** Why nothing can happen just now, or null. */
   refusal(home: Home): string | null {
     const { house, kit } = this;
-    if (this.journey) return 'It is still on its way.';
+    if (this.active) return 'It is still on its way.';
     if (!kit.habitats.homes.includes(home)) return 'It is not there any more.';
     if (house.here() !== home || !house.outlook) return 'You have to be inside, and dry.';
     if (!kit.habitats.wet(home)) return 'It stands on dry land. Only a home in the sea can sink.';
@@ -155,10 +155,12 @@ export class SinkingSystem implements GameSystem {
     const refusal = this.refusal(home);
     const [aim] = aims;
     if (refusal || !services || !aim) return refusal ?? 'There is nowhere to go.';
+    this.end();
     services.bus.emit('save:requested', { reason: 'checkpoint' });
     const seed = 1 + Math.floor(Math.random() * 9999);
     const litter = company.still() ? null : new Litter(kit.habitats, home, house.shop);
     const adrift: Adrift = { home, glow: null, off: [0, 0, 0], litter, rests: false };
+    house.batten(home);
     house.setAdrift(adrift);
     this.journey = {
       ...{ aims, aim, seed, adrift, stage: 'casts', time: 0, told: 0, jolt: 0, found: null },
@@ -207,7 +209,6 @@ export class SinkingSystem implements GameSystem {
       adrift.glow = quiet || time > LAMPS ? null : 'out';
       murk = quiet ? 0 : 0.96 * (1 - ramp(time, 3, CLEARS));
     } else adrift.glow = 'dead';
-    // Where its lamps never go out, neither do they for somebody who may be frightened by it.
     services.render.setDescent?.({ over: pose.y, murk });
     adrift.litter?.step(dt, pose, journey.jolt, (at, force) => {
       this.sound('mug_lands', adrift.home.toWorld(...at), 0.35 + 0.65 * force);
@@ -335,8 +336,8 @@ export class SinkingSystem implements GameSystem {
 
   /** It is down. */
   private touch(services: GameServices, journey: Journey): void {
-    const { house, company, kit } = this;
-    const { adrift, settles } = journey;
+    const { house } = this;
+    const { settles } = journey;
     journey.time = 0;
     house.comeToRest();
     services.bus.emit('save:requested', { reason: 'checkpoint' });
@@ -354,9 +355,6 @@ export class SinkingSystem implements GameSystem {
     journey.stage = 'cold';
     this.veil.toggleAttribute('data-shut', true);
     this.sound('home_settles', null, 1);
-    void company;
-    void kit;
-    void adrift;
   }
 
   private comeRound(services: GameServices, journey: Journey): void {
@@ -521,9 +519,8 @@ export class SinkingSystem implements GameSystem {
     this.carried.length = 0;
     const layer = view?.root.parent;
     if (!layer) return;
-    const docks = kit.fleet.vessels.filter(({ berth }) =>
-      home.pieces.some((piece) => berth?.key === `${String(home.id)}:${String(piece.id)}`),
-    );
+    const berths = new Set(home.pieces.map((piece) => berthKey(home, piece)));
+    const docks = kit.fleet.vessels.filter(({ berth }) => berth && berths.has(berth.key));
     const at: [number, number, number] = [0, 0, 0];
     for (const object of layer.children) {
       if (object === journey.leavings?.root) continue;
