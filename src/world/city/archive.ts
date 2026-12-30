@@ -153,12 +153,22 @@ function strata(m: Mason) {
   let level = floor + 1.7;
   for (const [i, { rise, rows, wide, end, colour }] of layers.entries()) {
     const base = level;
+    // The lowest one fills the hollows in the rock.
+    const down = i ? 0 : 0.75;
     const [middle, half] = [(west + end) / 2, (end - west) / 2];
     pierced(m, (u, y, v) => [middle + u, y, z - v], {
-      ...{ half, deep: 1.5 - i * 0.05, foot: base, skirt: 0, seed: i + 11, wide, head: colour },
+      ...{
+        half,
+        deep: 1.5 - i * 0.05,
+        foot: base - down,
+        skirt: 0,
+        seed: i + 11,
+        wide,
+        head: colour,
+      },
       // Walked on until it was worn.
       top: (u) => base + rise - 0.07 * max(0, u / half) ** 2,
-      levels: Array.from({ length: rows + 1 }, (_, k) => base + (rise * k) / rows),
+      levels: Array.from({ length: rows + 1 }, (_, k) => base + (k ? (rise * k) / rows : -down)),
       paints: [colour - 0x080808, colour, colour + 0x060606],
     });
     level += rise - 0.02;

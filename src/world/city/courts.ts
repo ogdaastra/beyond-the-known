@@ -25,6 +25,7 @@ import {
 } from './plan';
 import { pierced, swept } from './pierced';
 import { slab } from './relief';
+import { retaining } from './retaining';
 import { banked, layBanks, layStair, traced } from './stair';
 
 export const PAVED = COURT + 0.12;
@@ -41,6 +42,63 @@ const past = (x: number, z: number, [x0, z0]: Vec2, [x1, z1]: Vec2) =>
 /** The paving of the court ends short of the cliffs, but goes right up to the wall in the south. */
 const pavedEdge: readonly Vec2[] = [...courtEdge.slice(0, -2), [300, 160.1], [176, 160.1]];
 
+/** Edges of both floors that stand free over a cliff: a number, the line, and its courses. */
+const brinks: readonly (readonly [number, readonly Vec2[], readonly number[]])[] = [
+  [
+    61,
+    [
+      [175.85, 111.5],
+      [175.85, 116.9],
+      [177.2, 116.9],
+      [177.2, 146],
+    ],
+    [9.2, 11.4, 13.4, 15.6, 17.6, 19.6, 21, 22.5, PAVED - 0.1],
+  ],
+  [
+    62,
+    [
+      [177.2, 146],
+      [177.2, 158.9],
+      [179.4, 158.9],
+    ],
+    [10.4, 12.6, 14.6, 16.7, 18.6, 20.4, 22.3, PAVED - 0.1],
+  ],
+  [
+    63,
+    [
+      [184.6, 158.9],
+      [207, 158.9],
+    ],
+    [11, 13.6, 16, 18.2, 20.2, 22.2, PAVED - 0.1],
+  ],
+  [
+    64,
+    [
+      [318.9, 205],
+      [318.4, 185],
+    ],
+    [19.6, 21.9, 24, 26.2, 28.1, 30.1, 32, ROOFED - 0.1],
+  ],
+  [
+    65,
+    [
+      [224.6, 163.1],
+      [214.3, 163.1],
+      [214.1, 165.7],
+    ],
+    [29, 30.6, 32.3, ROOFED - 0.1],
+  ],
+  // The stair to the roof goes through here.
+  [
+    66,
+    [
+      [213.7, 175.2],
+      [213.2, 184],
+    ],
+    [30.6, 32.3, ROOFED - 0.1],
+  ],
+];
+
 /** Openings in the roof court that let the day into the archive. */
 export const skylights: readonly { readonly min: Vec2; readonly max: Vec2 }[] = [
   { min: [260, 178], max: [264, 200] },
@@ -53,10 +111,10 @@ function hollow(x: number, z: number): number | null {
   const [channel] = along(undercroft.at, x, z);
   if (channel < undercroft.half + 3.6) return VAULT;
   if (Math.max(Math.abs(x - quay.at[0]), Math.abs(z - quay.at[2])) < quay.half + 3.4) return VAULT;
-  if (Math.hypot(x - cistern.at[0], z - cistern.at[2]) < cistern.half + 5.6) return 4.6;
+  if (Math.hypot(x - cistern.at[0], z - cistern.at[2]) < cistern.half + 4.9) return 4.6;
   if (along(cisternWay.at, x, z)[0] < cisternWay.half + 3) return 4.6;
   const [back, level] = along(backWay.at, x, z);
-  if (back < backWay.half + 3.4 && !box(x, z, archive.min, archive.max)) return level + 3.9;
+  if (back < backWay.half + 3.4 && !box(x, z, archive.min, archive.max)) return level + 5.2;
   return null;
 }
 
@@ -331,15 +389,29 @@ export function buildCourts(services: CityServices): () => void {
       }
   }
 
+  // Where the rock has fallen away under the edge of a floor, a wall goes down in front of it.
+  for (const [seed, line, levels] of brinks)
+    retaining(cut, () => line, {
+      ...{ seed, levels, wide: [1.7, 3.4] },
+      coping: {
+        level: (levels.at(-1) ?? 0) + 0.13,
+        back: seed === 61 ? 1.7 : 0.9,
+        colour: tone.pale,
+      },
+      colour: (_, chance) => stones[Math.floor(chance * 3.99)] ?? tone.slate,
+    });
+
   // The mouth of the channel, where it leaves the rock.
   pierced(cut, (u, y, v) => [174.6 - v, y, 103.5 + u], {
-    ...{ half: 8.6, deep: 2.1, foot: -6.5, skirt: 0.3, seed: 5 },
+    ...{ half: 8.6, deep: 2.1, foot: -11.6, skirt: 0.3, seed: 5 },
     top: (u) => 24.6 + 0.16 * u + 0.02 * u * u,
-    levels: [-6.5, -4, -1.6, 0.6, 2.4, 4.4, 6.2, 7.9, 9.8, 12, 14.4, 17, 19.6, 22.2, 24.2],
+    levels: [
+      -11.6, -9, -6.5, -4, -1.6, 0.6, 2.4, 4.4, 6.2, 7.9, 9.8, 12, 14.4, 17, 19.6, 22.2, 24.2,
+    ],
     ...{ wide: [2, 3.6], paints: stones },
-    hidden: (_, y, front) => !front && y > 12.1 && y < 24,
+    hidden: (_, y, front) => !front && y > 12.1 && y < 21.5,
     hole: {
-      ...{ low: -6.5, high: 9.8, rim: true },
+      ...{ low: -11.6, high: 9.8, rim: true },
       wide: swept(5.7, 3.4, 9.8),
       aside: (y) => 1.9 * Math.max(0, (y - 3.4) / 6.4) ** 2,
     },
@@ -374,7 +446,8 @@ export function buildCourts(services: CityServices): () => void {
     });
 
   cut.mark('city_ballast_spires');
-  for (const fin of fins) raiseFin(cut, fin, PAVED);
+  // Those in the front row stand on the brink.
+  for (const fin of fins) raiseFin(cut, fin, PAVED, fin[1] < 20 ? -4.4 : -1.8);
   for (const fin of roofFins) raiseFin(cut, fin, ROOFED);
   cut.mark(null);
   for (const fin of drownedFins) {
@@ -386,7 +459,8 @@ export function buildCourts(services: CityServices): () => void {
     pierced(cut, (u, y, v) => [x + u * c + v * k, y, z - u * k + v * c], {
       ...{ half: long + 3.2, deep: deep + 2.9, foot: -13.8, skirt: 0.9, seed: x },
       top: (u) => 0.35 + tilt * u,
-      levels: [-13.8, -11, -8.6, -6.7, -4.4, -2.7, -1.1, 0.2],
+      // The bed has been washed away beside some of them, down to the first courses.
+      levels: [-19.6, -16.6, -13.8, -11, -8.6, -6.7, -4.4, -2.7, -1.1, 0.2],
       ...{ wide: [1.8, 3.6], paints: stones, head: tone.slate },
     });
   }

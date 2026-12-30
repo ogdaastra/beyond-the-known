@@ -88,7 +88,10 @@ export function laid(
   },
 ) {
   const middle = face((from + to) / 2, courses[0]?.low ?? 0, 0);
-  const way = facing(face, (from + to) / 2, ((courses[0]?.low ?? 0) + (courses[0]?.high ?? 1)) / 2);
+  const first = ((courses[0]?.low ?? 0) + (courses[0]?.high ?? 1)) / 2;
+  // Right on a bend of it the answer can be wrong, so three places are asked.
+  const asked = [0.5, 0.41, 0.23].map((k) => facing(face, from + (to - from) * k, first));
+  const way = Math.sign(asked.reduce((sum, one) => sum + one, 0));
   const lay = (
     [a, b]: readonly [number, number],
     [low, high]: readonly [number, number],

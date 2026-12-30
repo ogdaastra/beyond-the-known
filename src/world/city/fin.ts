@@ -96,13 +96,16 @@ function courses(high: number, foot: number): Row[] {
 
 const paints = [0x4f4a62, tone.slate, 0x5f5a74, 0x69637d];
 
-/** A solid fin of stone. One line of metal runs up each side of it, from the foot to the crest. */
-export function raiseFin(m: Mason, fin: Fin, base: number) {
+/**
+ * A solid fin of stone. One line of metal runs up each side of it, from the foot to the crest. It
+ * goes down to `foot` under its base.
+ */
+export function raiseFin(m: Mason, fin: Fin, base: number, foot = -1.8) {
   const [x, z, , , high] = fin;
   const face = surface(fin, base);
   const seed = x + 2 * z;
   upright(m, face, {
-    ...{ half, rows: courses(high, -1.8), seed, shift: 1.9 },
+    ...{ half, rows: courses(high, foot), seed, shift: 1.9 },
     ...{ joint: 0.016, edge: 0.06, deep: 0.09, proud: 0.07, wear: 0.05 },
     colour: (row, chance) => {
       const pale = 0.45 * chance + 0.35 * roll(row, seed, 2) + 0.04 * row;

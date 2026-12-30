@@ -146,7 +146,7 @@ describe('left to luck', () => {
     const [lit, low, night] = await Promise.all([
       sitting(at, DAY, false, 1200, 3),
       sitting(at, DAY, true, 1800, 3),
-      sitting(at, NIGHT, true, 3000, 9),
+      sitting(at, NIGHT, true, 3000, 10),
     ]);
     const lamps = new Set(lit.map(({ who }) => who).filter((who) => who !== 'large'));
     expect(lamps).toEqual(new Set(['keeps_step']));

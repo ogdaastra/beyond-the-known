@@ -138,7 +138,7 @@ export function buildLilies(m: Mason) {
     raise(
       m,
       {
-        at: [at[0], at[1] - 1.6, at[2]],
+        at: [at[0], at[1] - 5.4, at[2]],
         way: [sin(turn), cos(turn)],
         reach: 2.5 + 0.5 * roll(at[0], 3, at[2]),
         lean: 1.2 + 0.7 * roll(at[2], 5, at[0]),

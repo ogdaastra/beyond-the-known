@@ -7,6 +7,9 @@
  *   … --rough                                stop before the finish, to look at the shapes alone
  *   … --quick                                finish only the tiles named, and leave the light as it is
  *                                            (the list of tiles is written anew all the same)
+ *   … --carved                               carve only what has never been carved, for a change in what
+ *                                            comes after that
+ *   … --joined                               take the rock as the last run left it, and only finish
  *   … --quick --light                        the same, and then the light of everything
  */
 import { fork } from 'node:child_process';
@@ -17,11 +20,12 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { dampness } from './damp';
 import { joinUp, readColumns, solidAt, topOf, type Columns } from './join';
+import { keep, knit, untangle } from './knit';
 import { land } from './land';
 import { touches } from './land/hollow';
 import { openAir } from './light';
 import { finish, type Report } from './skin';
-import { cache, carve, save, voxelFile } from './voxels';
+import { cache, carve, rawFile, save } from './voxels';
 import { nameOf, TILE, type Tile } from './world';
 
 const out = join(import.meta.dirname, '../../public/streamed');
@@ -46,7 +50,7 @@ function airAt(columns: Columns, x: number, y: number, z: number): number {
 }
 
 interface Job {
-  readonly step: 'carve' | 'finish' | 'air';
+  readonly step: 'carve' | 'untangle' | 'finish' | 'air';
   /** By name. */
   readonly tiles: readonly string[];
   readonly chart?: Chart;
@@ -78,7 +82,11 @@ function spread(chart: Int16Array, wide: number, deep: number): Uint8Array {
 
 async function work({ step, tiles, chart = 'over' }: Job): Promise<unknown> {
   if (step === 'carve') {
-    for (const tile of named(tiles)) save(tile, carve(land, tile));
+    for (const tile of named(tiles)) save(tile, carve(land, tile), rawFile(tile));
+    return null;
+  }
+  if (step === 'untangle') {
+    for (const tile of named(tiles)) keep(tile, untangle(land, tile));
     return null;
   }
   const columns = readColumns();
@@ -147,7 +155,7 @@ if (given) {
   const asked = process.argv.slice(2).filter((arg) => /^-?\d+,-?\d+(,under)?$/.test(arg));
   const exists = (tile: Tile) => {
     try {
-      return statSync(voxelFile(tile)).size > 0;
+      return statSync(rawFile(tile)).size > 0;
     } catch {
       return false;
     }
@@ -155,10 +163,21 @@ if (given) {
   const again = asked.length
     ? land.tiles.filter((tile) => asked.includes(nameOf(tile)) || !exists(tile)).map(nameOf)
     : every;
-  await share('carve', again);
-  log(`carved ${again.length} tiles`);
-  joinUp(land);
-  log('joined up');
+  if (!process.argv.includes('--joined')) {
+    const uncarved = process.argv.includes('--carved')
+      ? land.tiles.filter((tile) => !exists(tile)).map(nameOf)
+      : again;
+    await share('carve', uncarved);
+    log(`carved ${uncarved.length} tiles`);
+    // A string may run on into the next tile, so those round it are looked at again too.
+    const beside = land.tiles.filter((tile) =>
+      named(again).some(({ x, z }) => Math.abs(x - tile.x) < 2 && Math.abs(z - tile.z) < 2),
+    );
+    await share('untangle', beside.map(nameOf));
+    log(`mended ${knit(land)} points`);
+    joinUp(land);
+    log('joined up');
+  }
   if (!process.argv.includes('--rough')) {
     mkdirSync(out, { recursive: true });
     const wanted = new Set(land.tiles.map(fileOf));
