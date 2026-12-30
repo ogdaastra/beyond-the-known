@@ -22,11 +22,15 @@ export interface Late {
 export interface Tape {
   readonly frameMs: number[];
   readonly cpuMs: number[];
+  /** Those that came late, by their number in the lists above, and why. */
+  readonly late: { readonly frame: number; readonly cause: string }[];
   /** All that each system took. */
   readonly systems: Map<string, number>;
 }
 /** Not in the game's own code, but in the browser or on the graphics card. */
 export const ELSEWHERE = 'outside the game';
+/** The browser was at something else on the game's own thread when the frame should have begun. */
+export const BETWEEN = 'the browser between frames';
 /** How late a frame has to be, next to the usual one, and in milliseconds at least. */
 const [LATE, LEAST] = [1.7, 24] as const;
 
@@ -54,13 +58,20 @@ export class PerfMonitor {
     this.cpuMs = new Float64Array(windowSize);
   }
 
-  recordFrame(frameMs: number, cpuMs: number): void {
+  /** `lagMs` is how long after its time the frame began. */
+  recordFrame(frameMs: number, cpuMs: number, lagMs = 0): void {
     // How long a frame stood on the screen depends on what was done in the one before.
     this.watched += frameMs;
     this.tape?.frameMs.push(frameMs);
     this.tape?.cpuMs.push(cpuMs);
     if (this.usual && frameMs > Math.max(LEAST, LATE * this.usual)) {
-      const cause = this.before.cpu > 0.6 * frameMs ? this.before.most : ELSEWHERE;
+      const cause =
+        this.before.cpu > 0.6 * frameMs
+          ? this.before.most
+          : lagMs > 0.4 * frameMs
+            ? BETWEEN
+            : ELSEWHERE;
+      this.tape?.late.push({ frame: this.tape.frameMs.length - 1, cause });
       this.causes.set(cause, (this.causes.get(cause) ?? 0) + 1);
       this.worst = Math.max(this.worst, frameMs);
     }
@@ -103,7 +114,7 @@ export class PerfMonitor {
   /** Write down every frame from now on. */
   record(): Tape {
     this.watch();
-    return (this.tape = { frameMs: [], cpuMs: [], systems: new Map() });
+    return (this.tape = { frameMs: [], cpuMs: [], late: [], systems: new Map() });
   }
 
   stop(): void {

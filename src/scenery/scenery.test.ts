@@ -9,6 +9,7 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ColliderDesc, GameServices, Vec3 } from '../contracts';
 import { kinds } from './kinds';
+import { frameBegan } from '../core/rest';
 import { Scenery, type Built } from './scenery';
 
 // Growth takes as long as it is given. With the clock stopped, all of it comes up at once.
@@ -204,13 +205,25 @@ it('lets no leaf of the kelp reach into a room that somebody lives in', () => {
 });
 
 it('plants what is far off between two frames, and in the frame only if there was no time for that', () => {
-  let moment: ((deadline: { timeRemaining(): number }) => void) | undefined;
+  let moment: (() => void) | undefined;
   const cancel = vi.fn();
-  vi.stubGlobal('requestIdleCallback', (work: typeof moment) => {
+  vi.stubGlobal('setTimeout', (work: () => void) => {
     moment = work;
     return 7;
   });
-  vi.stubGlobal('cancelIdleCallback', cancel);
+  vi.stubGlobal('clearTimeout', cancel);
+  // Every frame of the last while took 22 ms.
+  const now = performance.now();
+  for (let i = 12; i >= 0; i--) frameBegan(now - 22 * i);
+  /** The time after a frame, with so much left of it. */
+  const rest = (left: number) => {
+    const work = moment;
+    let time = now + 20.5 - left;
+    // Each look at the clock is a little later than the last one.
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => (time += 0.05));
+    work?.();
+    clock.mockRestore();
+  };
   const { scenery } = mount('low');
   const planted = () => scenery.plots.filter(({ grown }) => grown).length;
   /** One frame, and how many squares were planted in it. */
@@ -223,14 +236,16 @@ it('plants what is far off between two frames, and in the frame only if there wa
   while (!moment) expect(frame()).toBeGreaterThan(0);
   expect(frame()).toBeGreaterThan(0);
   const before = planted();
-  moment({ timeRemaining: () => 0.5 });
+  rest(0.5);
   expect(planted()).toBe(before);
-  while (planted() === before) {
-    moment({ timeRemaining: () => 8 });
-    if (planted() === before) scenery.update(0);
-  }
+  // Shapes to bump into may come first.
+  for (let i = 0; i < 50 && planted() === before; i++) rest(8);
+  expect(planted()).toBeGreaterThan(before);
   expect(frame()).toBe(0);
-  expect(frame()).toBeGreaterThan(0);
+  // A large square may take more than one frame.
+  let more = 0;
+  for (let i = 0; i < 50 && !more; i++) more = frame();
+  expect(more).toBeGreaterThan(0);
   scenery.dispose();
   expect(cancel).toHaveBeenCalledWith(7);
 });

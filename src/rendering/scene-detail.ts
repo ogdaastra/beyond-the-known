@@ -16,6 +16,7 @@ import {
   type PerspectiveCamera,
 } from 'three';
 import type { Lows, Part, QualityPreset, InSight } from '../contracts';
+import { flatLength, lengthOf } from '../core/length';
 import { createBehindLand } from './behind-land';
 import { drawInParts, type PartRun } from './parts';
 import { drawStrewn, levelsIn } from './strewn';
@@ -216,9 +217,9 @@ export function createSceneDetail(preset: QualityPreset) {
       const { min, max } = box.copy(own).applyMatrix4(mesh.matrixWorld);
       stands(
         max.y + SWAY,
-        Math.hypot(Math.max(min.x - ex, 0, ex - max.x), Math.max(min.z - ez, 0, ez - max.z)),
+        flatLength(Math.max(min.x - ex, 0, ex - max.x), Math.max(min.z - ez, 0, ez - max.z)),
       );
-    } else stands(y + radius, Math.hypot(x - ex, z - ez) - radius);
+    } else stands(y + radius, flatLength(x - ex, z - ez) - radius);
   }
 
   /** And for one that is drawn whether it can be seen or not, with some room for how it moves. */
@@ -240,7 +241,7 @@ export function createSceneDetail(preset: QualityPreset) {
       const radius = room * ball.radius * matrix.getMaxScaleOnAxis();
       if (radius <= 0) continue;
       if (!many && mesh.frustumCulled) rises(mesh, point, radius);
-      else stands(point.y + radius, Math.hypot(point.x - ex, point.z - ez) - radius);
+      else stands(point.y + radius, flatLength(point.x - ex, point.z - ez) - radius);
     }
   }
 
@@ -256,7 +257,7 @@ export function createSceneDetail(preset: QualityPreset) {
     if (!sea) return false;
     const over = sea.level - (y + radius);
     if (mirror) return over > 0;
-    if (mirrored(y - tall, y + tall, Math.hypot(x - ex, z - ez) - radius)) return true;
+    if (mirrored(y - tall, y + tall, flatLength(x - ex, z - ez) - radius)) return true;
     if (far < 40) return false;
     if (sea.depth > 0) {
       // Of the way to whatever stands out of the water, only the part below the surface counts.
@@ -265,7 +266,7 @@ export function createSceneDetail(preset: QualityPreset) {
     }
     if (over <= 0) return false;
     const height = Math.max(0.01, ey - sea.level);
-    const away = Math.hypot(x - ex, z - ez) - radius;
+    const away = flatLength(x - ex, z - ez) - radius;
     return (
       away > sea.haze * (height / (height + over + 2 * radius)) ||
       ((far - radius) * over) / (height + over) > sea.sight
@@ -323,11 +324,11 @@ export function createSceneDetail(preset: QualityPreset) {
     if (!own) return false;
     const { min, max } = box.copy(own).applyMatrix4(mesh.matrixWorld);
     const [mx, my, mz] = [(min.x + max.x) / 2, (min.y + max.y) / 2, (min.z + max.z) / 2];
-    const wide = Math.hypot(max.x - min.x, max.z - min.z) / 2,
+    const wide = flatLength(max.x - min.x, max.z - min.z) / 2,
       tall = (max.y - min.y) / 2;
     // A ball that is larger than it has to be leaves room for something. So does this.
     const room =
-      SWAY + Math.max(0, radius + Math.hypot(mx - x, my - y, mz - z) - Math.hypot(wide, tall));
+      SWAY + Math.max(0, radius + lengthOf(mx - x, my - y, mz - z) - flatLength(wide, tall));
     return land.hides(mx, my, mz, wide + room, tall + room);
   }
 
@@ -349,7 +350,7 @@ export function createSceneDetail(preset: QualityPreset) {
       sphere.copy(geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
       if (plain && !frustum.intersectsSphere(sphere)) return false;
       const { center, radius } = sphere;
-      const far = Math.hypot(center.x - ex, center.y - ey, center.z - ez);
+      const far = lengthOf(center.x - ex, center.y - ey, center.z - ez);
       if (far > radius && radius * pixels < now.speck * far) return false;
       // An animal's skin says for itself how well it shows through the water.
       if (!('limb' in geometry.attributes) && drowned(center.x, center.y, center.z, radius, far))
@@ -392,14 +393,14 @@ export function createSceneDetail(preset: QualityPreset) {
         center.set(middle[0], middle[1], middle[2]).applyMatrix4(mesh.matrixWorld);
         sphere.radius = radius * scale;
         if (!frustum.intersectsSphere(sphere)) return;
-        const far = Math.hypot(center.x - ex, center.y - ey, center.z - ez);
+        const far = lengthOf(center.x - ex, center.y - ey, center.z - ez);
         if (far > sphere.radius && sphere.radius * pixels < now.speck * far) return;
         if (drowned(center.x, center.y, center.z, sphere.radius, far, tall * scale)) return;
         if (land.hides(center.x, center.y, center.z, sphere.radius, tall * scale)) return;
         if (sees && !sees(n)) return;
         const run = runs[shown++];
         if (!run) return;
-        stands(center.y + tall * scale, Math.hypot(center.x - ex, center.z - ez) - sphere.radius);
+        stands(center.y + tall * scale, flatLength(center.x - ex, center.z - ez) - sphere.radius);
         const near = far - sphere.radius;
         const { start, count } =
           (near > 0 ? simpler[pick(simpler, scale, near) - 1] : undefined) ?? finest;
@@ -429,24 +430,15 @@ export function createSceneDetail(preset: QualityPreset) {
     const batches = new Map<number, InstancedMesh>();
     let places = new Float32Array(0);
     let widest = 0;
-    let stamp = '';
+    let stamp: readonly number[] = [];
     const strewn = levelsIn(mesh.geometry).length ? drawStrewn(mesh) : null;
 
     /** Where each member is in the world, and how large. */
     function locate(ball: Sphere) {
       const { instanceMatrix, count } = mesh;
       const e = mesh.matrixWorld.elements;
-      const next = [
-        instanceMatrix.version,
-        count,
-        ball.radius,
-        e[0],
-        e[5],
-        e[12],
-        e[13],
-        e[14],
-      ].join();
-      if (next === stamp) return;
+      const next = [instanceMatrix.version, count, ball.radius, e[0], e[5], e[12], e[13], e[14]];
+      if (next.every((value, i) => value === stamp[i])) return;
       stamp = next;
       if (places.length < count * 4) places = new Float32Array(instanceMatrix.count * 4);
       widest = 0;
@@ -546,7 +538,7 @@ export function createSceneDetail(preset: QualityPreset) {
       if (!ball) return true;
       sphere.copy(mesh.boundingSphere).applyMatrix4(mesh.matrixWorld);
       const { center, radius } = sphere;
-      const far = Math.hypot(center.x - ex, center.y - ey, center.z - ez);
+      const far = lengthOf(center.x - ex, center.y - ey, center.z - ez);
       if (drowned(center.x, center.y, center.z, radius, far)) return false;
       const seen = through(mesh);
       if (!seen && behind(mesh, radius)) return false;
@@ -571,10 +563,10 @@ export function createSceneDetail(preset: QualityPreset) {
         sphere.center.set(x, y, z);
         sphere.radius = size;
         if (!frustum.intersectsSphere(sphere)) continue;
-        const reach = Math.hypot(x - ex, y - ey, z - ez);
+        const reach = lengthOf(x - ex, y - ey, z - ez);
         if (size * pixels < speck * reach || drowned(x, y, z, size, reach)) continue;
         if (!seen && land.hides(x, y, z, size)) continue;
-        stands(y + size, Math.hypot(x - ex, z - ez) - size);
+        stands(y + size, flatLength(x - ex, z - ez) - size);
         const level = pick(levels, size / ball.radius, loose * Math.max(0.01, reach - size));
         const batch = batchFor(level + (mirror ? 16 : 0), levels[level - 1]?.geometry ?? geometry);
         put(batch, i);

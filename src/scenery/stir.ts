@@ -29,6 +29,7 @@ import {
   type Unsubscribe,
   type Vec3,
 } from '../contracts';
+import { flatLength } from '../core/length';
 import { SCAN_REACH } from '../core/scan-reach';
 import { Sighting } from '../core/sighting';
 import { Fright, GONE } from './fright';
@@ -452,7 +453,7 @@ export class Stir implements GameSystem {
     const { services, options, roll, perches, was } = this;
     if (!services) return;
     const { audio } = services;
-    const pace = Math.hypot(eye.x - was.x, eye.z - was.z) / step;
+    const pace = flatLength(eye.x - was.x, eye.z - was.z) / step;
     was.copy(eye);
     this.brush -= step;
     if (this.brush <= 0 && pace > 0.7 && pace < 12) {
@@ -472,7 +473,7 @@ export class Stir implements GameSystem {
       this.song = dark > 0.5 ? 1.6 + 5 * roll() : 5 + 11 * roll();
       const from = perches[Math.floor(roll() * perches.length)];
       // They fall silent when somebody is close.
-      if (calm && from && Math.hypot(from[0] - eye.x, from[2] - eye.z) > 5)
+      if (calm && from && flatLength(from[0] - eye.x, from[2] - eye.z) > 5)
         audio.play(audioCueId(dark > 0.5 ? 'small_chirr' : 'small_pip'), { position: from });
     }
     this.cry -= step;
@@ -543,14 +544,14 @@ export class Stir implements GameSystem {
     const most = calm ? Math.min(FLITTERS, Math.ceil(perches.length / 5)) : 0;
     flitters.forEach((one, i) => {
       const { at, to, pace } = one;
-      const far = Math.hypot(at.x - eye.x, at.z - eye.z);
+      const far = flatLength(at.x - eye.x, at.z - eye.z);
       if (one.here <= 0) {
         if (i >= most || !pick(at)) {
           Stir.hide(this.matrix, flaps, i * 2, 2);
           Stir.hide(this.matrix, bodies, i, 1);
           return;
         }
-        one.leaving = Math.hypot(at.x - eye.x, at.z - eye.z) < 5;
+        one.leaving = flatLength(at.x - eye.x, at.z - eye.z) < 5;
         if (one.leaving) return;
         at.y += 0.6 + roll();
         pick(to);
@@ -585,7 +586,7 @@ export class Stir implements GameSystem {
           one.rest = 1.5 + 6 * roll();
         }
       }
-      if (Math.hypot(pace.x, pace.z) > 0.12) {
+      if (flatLength(pace.x, pace.z) > 0.12) {
         const want = Math.atan2(-pace.z, pace.x);
         const by = Math.atan2(Math.sin(want - one.heading), Math.cos(want - one.heading));
         one.heading += by * Math.min(1, step * 6);
@@ -644,7 +645,7 @@ export class Stir implements GameSystem {
         one.heading = roll() * Math.PI * 2;
       }
       const [dx, dz] = [one.x - eye.x, one.z - eye.z];
-      const near = Math.hypot(dx, dz);
+      const near = flatLength(dx, dz);
       one.wait -= step;
       // Into the ground before a storm, one after another.
       if (omen > 0.1 + (0.8 * i) / scuttlers.length && !one.hiding) {
@@ -750,7 +751,7 @@ export class Stir implements GameSystem {
     const { panic, away, way, pace } = this.fright;
     const wide = 1 + 0.9 * panic;
     rounds.forEach(([cx, cz], f) => {
-      const seen = Math.hypot(cx - eye.x, cz - eye.z) < 480;
+      const seen = flatLength(cx - eye.x, cz - eye.z) < 480;
       // They do not all leave from the same place in the same second.
       const late = 22 * (f % 3);
       const at = (t: number, out: Vector3, off = away) => {
@@ -779,7 +780,7 @@ export class Stir implements GameSystem {
         const [ax, ay, az] = spot.toArray();
         at(t, spot);
         const heading = Math.atan2(-(az - spot.z), ax - spot.x);
-        const climb = Math.atan2(ay - spot.y, Math.hypot(ax - spot.x, az - spot.z));
+        const climb = Math.atan2(ay - spot.y, flatLength(ax - spot.x, az - spot.z));
         spot.x += 5.5 * wide * Math.sin(own + stray * 0.23);
         spot.y += 2.6 * wide * Math.sin(own * 1.7 + stray * 0.31);
         spot.z += 5.5 * wide * Math.cos(own * 1.3 + stray * 0.19);

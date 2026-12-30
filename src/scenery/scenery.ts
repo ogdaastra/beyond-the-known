@@ -39,6 +39,7 @@ import {
   type Ball,
   type Clear,
 } from './places';
+import { createRest } from '../core/rest';
 import { shellOf, stood } from '../core/shell';
 import { lotOf, poolSkin, seenFor, shared, skin, swayOf } from './skin';
 import { pool } from './stone-forms';
@@ -424,9 +425,6 @@ export class Scenery implements GameSystem {
   private patience = Infinity;
   /** The square that is half planted. */
   private growing: { readonly plot: Plot; readonly work: Generator<undefined, void> } | null = null;
-  /** The browser's promise of a moment between two frames, and whether the last one was used. */
-  private resting = 0;
-  private rested = false;
   /** Everything has to be put together again, at once. */
   private stale = true;
   /** The one that the player is in, and the ways into others that they are close to. */
@@ -712,21 +710,16 @@ export class Scenery implements GameSystem {
   }
 
   /** Go on between two frames, where that holds nothing up. In the frame only if there was no time. */
+  private readonly atRest = createRest(REST_MS, (spare) => {
+    const until = performance.now() + spare;
+    // Long before anybody comes near one, and one at a time.
+    const [bare] = this.unshelled;
+    if (bare !== undefined) this.shellFor(bare);
+    const left = until - performance.now();
+    if (left > 0) this.plant(left);
+  });
   private plantAtRest(): void {
-    if (!this.rested) this.plant(1);
-    this.rested = false;
-    // Not every browser has this.
-    if (this.resting || !('requestIdleCallback' in globalThis)) return;
-    this.resting = requestIdleCallback((moment) => {
-      this.resting = 0;
-      const spare = Math.min(REST_MS, moment.timeRemaining() - 1);
-      if (spare < 1 || this.round) return;
-      // Long before anybody comes near one, and one at a time.
-      const [bare] = this.unshelled;
-      if (bare !== undefined) return void this.shellFor(bare);
-      this.plant(spare);
-      this.rested = true;
-    });
+    if (!this.atRest.ask()) this.plant(1);
   }
 
   /** What is small in a square comes after what is large, so it queues up again. */
@@ -1751,7 +1744,7 @@ export class Scenery implements GameSystem {
 
   dispose(): void {
     const { services } = this;
-    if (this.resting) cancelIdleCallback(this.resting);
+    this.atRest.dispose();
     this.off.splice(0).forEach((off) => {
       off();
     });

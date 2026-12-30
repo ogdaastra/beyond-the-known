@@ -373,6 +373,12 @@ export interface RenderService {
   measure?(): Promise<string>;
   /** Draw every point of the picture, however long it takes, so that two tests can be compared. */
   keepSharp?(on: boolean): void;
+  /**
+   * Write down from now on how long the graphics card takes for each frame, in milliseconds. A number
+   * follows a few frames after its frame, and is missing where the card does not tell. Undefined if
+   * it never does.
+   */
+  timeCard?(): { readonly ms: readonly (number | undefined)[]; stop(): void } | undefined;
 }
 
 // ---------------------------------------------------------------------------------------------

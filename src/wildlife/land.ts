@@ -1,4 +1,5 @@
 import type { Vec3 } from '../contracts';
+import { flatLength } from '../core/length';
 import type { Drawn } from './herd';
 import type { Mote } from './motes';
 import type { Around } from './neighbours';
@@ -71,7 +72,7 @@ export const chance = (n: number) => (((Math.sin(n * 12.9898) * 43758.5453) % 1)
 export const settle = (from: number, to: number, rate: number, dt: number) =>
   from + (to - from) * (1 - Math.exp(-rate * dt));
 
-export const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+export const flat = (a: Vec3, b: Vec3) => flatLength(a[0] - b[0], a[2] - b[2]);
 
 /** Small feet want dry ground above the reach of the waves. */
 const DRY = 0.35;

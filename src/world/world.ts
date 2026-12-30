@@ -16,6 +16,7 @@ import {
   type WorldService,
 } from '../contracts';
 import { pressing } from '../core';
+import { createRest } from '../core/rest';
 import { CHUNK_SIZE, chunkIndex, ringOf, type Chunk } from './chunk-grid';
 import { ChunkStream } from './chunk-stream';
 import { gapTo, regionOf } from './patches';
@@ -114,8 +115,12 @@ function slot(x: number, z: number): number {
 
 /** Tiles this near, counted from the one somebody is in, can always be stood on. */
 const FIRM_RINGS = 1;
-/** Milliseconds of each frame that go into making the tiles further out solid. */
+/** Milliseconds of a frame that go into making the tiles further out solid, if there is no rest. */
 const FIRM_MS = 1.5;
+/** The same between two frames, where it holds nothing up. */
+const REST_MS = 3;
+/** Without any rest, tiles further out than the next to be stood on get their turn this seldom. */
+const SELDOM = 8;
 
 /** Rock with more land under it, and which of the two is drawn. */
 interface Place {
@@ -194,6 +199,9 @@ export async function createWorld({
   const loose = new Map<Pick<Chunk, 'x' | 'z'>, () => void>();
   let fx = NaN,
     fz = NaN;
+  const rest = createRest(REST_MS, harden);
+  /** Frames without a rest after them. */
+  let unrested = 0;
   /** Whether all of the ground here can be met by rays, and not only seen. */
   function firmAt(x: number, z: number): boolean {
     const [cx, cz] = [chunkIndex(x), chunkIndex(z)];
@@ -211,18 +219,31 @@ export async function createWorld({
       for (const [chunk, more] of loose)
         if (ringOf(chunk, cx, cz) <= FIRM_RINGS) while (loose.has(chunk)) more();
     }
-    // A whole tile at once can hold up a frame for longer than there is.
-    const until = performance.now() + FIRM_MS;
+    if (!loose.size) return;
+    if (rest.ask()) return;
+    // The next ones to be stood on cannot wait. The others hold up fewer frames.
+    const soon = ringOf(nearest(), cx, cz) <= FIRM_RINGS + 1;
+    if (soon || ++unrested % SELDOM === 0) harden(FIRM_MS);
+  }
+
+  /** The tile next to the last place asked for that is not yet solid. There has to be one. */
+  function nearest(): Pick<Chunk, 'x' | 'z'> {
+    let next = { x: fx, z: fz },
+      least = Infinity;
+    for (const chunk of loose.keys()) {
+      const ring = ringOf(chunk, fx, fz);
+      if (ring >= least) continue;
+      least = ring;
+      next = chunk;
+    }
+    return next;
+  }
+
+  /** Go on making tiles solid, nearest first. A whole one at once would hold up a frame. */
+  function harden(budget: number) {
+    const until = performance.now() + budget;
     while (loose.size) {
-      let nearest: (() => void) | undefined,
-        least = Infinity;
-      for (const [chunk, more] of loose) {
-        const ring = ringOf(chunk, cx, cz);
-        if (ring >= least) continue;
-        least = ring;
-        nearest = more;
-      }
-      nearest?.();
+      loose.get(nearest())?.();
       if (performance.now() >= until) break;
     }
   }
@@ -411,6 +432,7 @@ export async function createWorld({
   function dispose() {
     if (disposed) return;
     disposed = true;
+    rest.dispose();
     cancel();
     stream.dispose();
     loader.dispose();

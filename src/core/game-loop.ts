@@ -1,6 +1,7 @@
 import { FIXED_TIMESTEP_SECONDS, type GameSystem } from '../contracts';
 import type { SimulationClock } from './clock';
 import type { PerfMonitor } from './perf-monitor';
+import { frameBegan } from './rest';
 
 /** Tolerance for floating-point drift, so 1/30 s reliably yields two 1/60 s steps. */
 const EPSILON = 1e-9;
@@ -68,6 +69,7 @@ export class GameLoop {
   /** Advance one display frame. Public so tests can drive the loop deterministically. */
   tick(timeMs: number): void {
     const { clock, perf } = this.options;
+    frameBegan(timeMs);
     const cpuStart = this.scheduler.now();
     const frameSeconds =
       this.lastTime === null ? 0 : Math.min((timeMs - this.lastTime) / 1000, 0.25);
@@ -93,7 +95,7 @@ export class GameLoop {
       if (system.update) this.timed(system, () => system.update?.(frameSeconds, alpha));
     }
     clock.nextFrame();
-    perf?.recordFrame(frameSeconds * 1000, this.scheduler.now() - cpuStart);
+    perf?.recordFrame(frameSeconds * 1000, this.scheduler.now() - cpuStart, cpuStart - timeMs);
   }
 
   private timed(system: GameSystem, run: () => void): void {

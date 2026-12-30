@@ -966,6 +966,7 @@ export function createThreeRenderService(
       sharp = on;
       fit();
     },
+    timeCard: () => audit.time(),
     audit,
     render() {
       if ((window.devicePixelRatio || 1) !== lastDpr) resize();

@@ -141,7 +141,9 @@ export function createAudit(
   let clock = 0;
   let began = 0;
   let query: WebGLQuery | null = null;
-  let waiting: { readonly query: WebGLQuery; readonly to: number[] }[] = [];
+  let waiting: { readonly query: WebGLQuery; readonly tell: (ms: number) => void }[] = [];
+  /** How long the card took for each frame of a stretch of play, while somebody asks for it. */
+  let times: (number | undefined)[] | null = null;
   /** Which of the things that are drawn by turns it is at, and the times with and without each. */
   let turn = -1;
   let turns: { readonly whole: number[]; readonly less: number[] }[] = [];
@@ -219,7 +221,7 @@ export function createAudit(
     waiting = waiting.filter((one) => {
       if (!gl.getQueryParameter(one.query, gl.QUERY_RESULT_AVAILABLE)) return true;
       const ms = (gl.getQueryParameter(one.query, gl.QUERY_RESULT) as number) / 1e6;
-      if (!broken) one.to.push(ms);
+      if (!broken) one.tell(ms);
       gl.deleteQuery(one.query);
       return false;
     });
@@ -267,6 +269,19 @@ export function createAudit(
       promise = new Promise((resolve) => (finish = resolve));
       return promise;
     },
+    /** Time every frame from now on, as it is drawn in play. */
+    time() {
+      timer = gl.getExtension('EXT_disjoint_timer_query_webgl2') as Timer | null;
+      if (!timer) return undefined;
+      const ms: (number | undefined)[] = [];
+      times = ms;
+      return {
+        ms,
+        stop() {
+          if (times === ms) times = null;
+        },
+      };
+    },
     /** Tell it how long the last frame took, before the next one is drawn. */
     feed(seconds: number): void {
       if (part < 0) return;
@@ -286,6 +301,11 @@ export function createAudit(
       if (part === PARTS.length) takeTurns();
     },
     before(): void {
+      if (times && part < 0) {
+        collect();
+        query = gl.createQuery();
+        if (timer) gl.beginQuery(timer.TIME_ELAPSED_EXT, query);
+      }
       if (part < 0) return;
       began = performance.now();
       spare(lacking());
@@ -294,14 +314,19 @@ export function createAudit(
       gl.beginQuery(timer.TIME_ELAPSED_EXT, query);
     },
     after(): void {
-      if (part < 0) return;
+      const ended = query;
+      query = null;
+      if (ended && timer) gl.endQuery(timer.TIME_ELAPSED_EXT);
+      if (part < 0) {
+        if (!ended || !times) return;
+        const list = times;
+        const at = list.push(undefined) - 1;
+        waiting.push({ query: ended, tell: (ms) => (list[at] = ms) });
+        return;
+      }
       const own = found[part];
       const to = turn >= 0 ? turns[turn]?.[lacking() ? 'less' : 'whole'] : own?.card;
-      if (query && timer) {
-        gl.endQuery(timer.TIME_ELAPSED_EXT);
-        if (to) waiting.push({ query, to });
-        query = null;
-      }
+      if (ended && to) waiting.push({ query: ended, tell: (ms) => to.push(ms) });
       spare(null);
       if (!own) {
         mute(false);
