@@ -360,10 +360,10 @@ export function createWater(
           if (seaPasses > 0.5) {
             // Past the edge of the window there is nothing of it, so nothing to look up.
             if (open > 0.0) {
-            vec2 at = clamp(onScreen(point + normalize(ray - 0.5 * vec3(slope.x, 0.0, slope.y)) * 5.0), 0.001, 0.999);
-            float far = farAt(at, path);
-            // Land and anything floating, seen through the window.
-            if (far > path) seen = mix(seen, textureLod(seaBehind, at, 0.0).rgb, open);
+              vec2 at = clamp(onScreen(point + normalize(ray - 0.5 * vec3(slope.x, 0.0, slope.y)) * 5.0), 0.001, 0.999);
+              float far = farAt(at, path);
+              // Land and anything floating, seen through the window.
+              if (far > path) seen = mix(seen, textureLod(seaBehind, at, 0.0).rgb, open);
             }
           } else alpha = 1.0 - 0.42 * open;
           gl_FragColor = vec4(seen, alpha);

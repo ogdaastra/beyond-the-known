@@ -9,7 +9,7 @@ import {
   Vector3,
 } from 'three';
 import { expect, it } from 'vitest';
-import { createSeaLight } from './sea-light';
+import { createSeaLight, joined } from './sea-light';
 import { lamp } from './dive-light';
 import { createAtmosphere } from './atmosphere';
 import { createWater } from './water';
@@ -40,6 +40,25 @@ it('tracks negative and elevated water levels and disables stale bounds on repla
   expect(seaCount.value).toBe(0);
   expect(seaTop.value).toBeLessThan(-512);
   water.dispose();
+});
+
+it('takes pieces of water that carry on at one level for one', () => {
+  const [lake, south, north] = [
+    { min: [-172, 276], max: [-126, 330], surfaceY: 14 },
+    { min: [-900, -900], max: [900, 26], surfaceY: 0 },
+    { min: [-900, 26], max: [900, 900], surfaceY: 0 },
+  ] as const;
+  expect(joined([lake, south, north])).toEqual([
+    lake,
+    { min: [-900, -900], max: [900, 900], surfaceY: 0 },
+  ]);
+  // Not at another level, nor past a gap, nor where the ends do not meet.
+  for (const other of [
+    { ...north, surfaceY: 1 },
+    { ...north, min: [-900, 27] },
+    { ...north, max: [800, 900] },
+  ] as const)
+    expect(joined([south, other])).toEqual([south, other]);
 });
 
 it('puts the shadow of a long body on the bed and takes it away', () => {
