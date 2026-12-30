@@ -300,6 +300,7 @@ const shapes: Readonly<Record<string, Shape>> = {
   charger: mounted(0.22, 1.7),
   tank: fitting,
   shelf: fitting,
+  plug: fitting,
 };
 
 export function shapeOf(name: string): Shape {

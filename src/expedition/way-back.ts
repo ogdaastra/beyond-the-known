@@ -83,6 +83,7 @@ export class WayBack implements GameSystem {
   /** Why the explorer cannot leave for there now, or null. */
   refusal(home: Home | null): string | null {
     if (this.rescue.aboard()) return 'Leave the vehicle first. It cannot follow you.';
+    if (this.rescue.adrift()) return 'Wait until your home has come to rest.';
     const floor = this.floor(home);
     if (!floor) return 'There is no room there to arrive in yet.';
     const [x, y, z] = this.here;

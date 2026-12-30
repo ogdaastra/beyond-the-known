@@ -259,6 +259,13 @@ const solids: Readonly<Record<string, () => Solid[]>> = {
   locker: () => fitting(2.1),
   bunk: () => fitting(0.62),
   planter: () => fitting(0.8),
+  // The drain stands low before its board, and the wheel over it can be reached.
+  plug: () => [
+    { ...box([-0.02, 0.08, 0], [0.38, 0.08, 0.72]), target: true },
+    { ...box([-0.33, 0.88, 0], [0.09, 0.84, 0.68]), target: true },
+    { ...box([-0.05, 1.06, 0.33], [0.16, 0.24, 0.24]), target: true },
+    { ...box([0.03, 0.85, -0.3], [0.09, 0.69, 0.09]), target: true },
+  ],
   battery: () => fitting(1.8),
   cradle: () => fitting(1.3),
   charger: () => [

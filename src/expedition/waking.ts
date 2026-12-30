@@ -29,6 +29,8 @@ export interface Bunk {
   readonly lie: () => Lie | null;
   /** Turn whoever slept in it round to face the room, where that is not done by moving their feet. */
   readonly turn?: () => void;
+  /** They lie on a floor, with nothing under them and nothing over them. */
+  readonly bare?: boolean;
 }
 
 /** The same in a room of its own frame: both ways are given from its middle. */
@@ -217,12 +219,18 @@ export class Waking implements GameSystem {
   /** What the bed and the blanket have to say about each thing that they do. */
   private hear(services: GameServices): void {
     const { hand, sits, stands } = this.course;
-    const calls = [
-      [hand - 0.55, 'bunk_turns'],
-      [sits[0], 'blanket'],
-      [sits[0] + 0.12, 'bunk_creaks'],
-      [stands[0], 'bunk_creaks'],
-    ] as const;
+    const calls = this.bunk?.bare
+      ? ([
+          [hand - 0.55, 'suit_rustle'],
+          [sits[0], 'suit_shift'],
+          [stands[0], 'suit_rustle'],
+        ] as const)
+      : ([
+          [hand - 0.55, 'bunk_turns'],
+          [sits[0], 'blanket'],
+          [sits[0] + 0.12, 'bunk_creaks'],
+          [stands[0], 'bunk_creaks'],
+        ] as const);
     const moments = [...calls].sort(([a], [b]) => a - b);
     for (let next = moments[this.told]; next && this.time >= next[0]; next = moments[this.told]) {
       this.told++;
@@ -248,7 +256,7 @@ export class Waking implements GameSystem {
       this.time += dt;
       if (!this.hurried && this.wantsUp(services)) {
         this.hurried = true;
-        services.audio.play(audioCueId('blanket'), {});
+        services.audio.play(audioCueId(bunk.bare ? 'suit_rustle' : 'blanket'), {});
       }
       if (this.hurried) this.hurry = min(1, this.hurry + dt / HURRY);
       else {

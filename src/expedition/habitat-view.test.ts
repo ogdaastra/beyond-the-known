@@ -71,3 +71,21 @@ it('draws nothing yet of a home whose only room is still being put together', ()
   view.rebuild(ground, 1);
   expect(hull()).toBeUndefined();
 });
+
+it('leaves its legs behind when only its rooms go', () => {
+  const lowest = (part: 'rooms' | 'ground') => {
+    const { view, hull } = stand();
+    view.rebuild(ground, null, part);
+    const mesh = hull();
+    if (!(mesh instanceof Mesh)) throw new Error('No hull');
+    const { geometry } = mesh as Mesh;
+    const [position, coat] = [geometry.getAttribute('position'), geometry.getAttribute('coat')];
+    expect(coat.count).toBe(position.count);
+    geometry.computeBoundingBox();
+    return { low: geometry.boundingBox?.min.y ?? 0, high: geometry.boundingBox?.max.y ?? 0 };
+  };
+  expect(lowest('rooms').low).toBeGreaterThan(-1);
+  expect(lowest('rooms').high).toBeGreaterThan(2);
+  expect(lowest('ground').low).toBeLessThan(-5);
+  expect(lowest('ground').high).toBeLessThan(1);
+});

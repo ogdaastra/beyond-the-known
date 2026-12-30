@@ -376,6 +376,10 @@ export function createSeaLight() {
       const stage = uniforms.stageLight.value;
       return uniforms.seaShaftPower.value > FAINT || stage.x + stage.y > 0;
     },
+    /** Shuts the light out of all the water there is, from 0 to 1. */
+    shroud(share: number) {
+      rooms.shroud(share);
+    },
     /** The shadow of one long body on the bed below it. */
     shade(spine: readonly [Vec3, Vec3, Vec3] | null, half: number, depth: number) {
       uniforms.seaShadeSize.value.set(half, spine ? depth : 0);

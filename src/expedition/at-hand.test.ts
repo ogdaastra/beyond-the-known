@@ -54,7 +54,7 @@ it('keeps a hold on a part wherever that goes, and on the end of what leans', ()
 
 it('knows where a hand goes on the things at home', () => {
   const eye: Vec3 = [1, 1.6, 0.2];
-  for (const shape of 'locker lab galley holo chart lamp hearth tank pot nest planter garden bunk dock chime tape charger'.split(
+  for (const shape of 'locker lab galley holo chart lamp hearth tank pot nest planter garden bunk dock chime tape charger plug'.split(
     ' ',
   ))
     for (const fed of [true, false]) {
