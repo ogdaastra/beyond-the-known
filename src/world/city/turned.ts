@@ -96,28 +96,44 @@ export function leaf(
   loose = true,
 ) {
   const [x, , z] = point(0, 0, 0);
-  /** Somewhere on the far side of one of its faces. */
-  const behind = (i: number, k: number, back: number): Vec3 => {
-    const [p, q] = [point(i, k, back), point(i, k, 1 - back)];
-    const far = 40 / (Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) || 1);
-    return [p[0] + (q[0] - p[0]) * far, p[1] + (q[1] - p[1]) * far, p[2] + (q[2] - p[2]) * far];
+  const quad = (i: number, k: number, back: number) => [
+    point(i, k, back),
+    point(i, k + 1, back),
+    point(i + 1, k + 1, back),
+    point(i + 1, k, back),
+  ];
+  /**
+   * Whether the corners go round it the right way on this side. All of its faces decide together,
+   * because beside a thin edge that is bent far enough one alone can be wrong.
+   */
+  const right = (back: number) => {
+    let sum = 0;
+    for (let i = 0; i < long; i++)
+      for (let k = 0; k < broad; k++) {
+        const [a, b, c] = quad(i, k, back);
+        const [p, q] = [point(i + 0.5, k + 0.5, back), point(i + 0.5, k + 0.5, 1 - back)];
+        if (!a || !b || !c) continue;
+        const [u, v] = [
+          [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const,
+          [c[0] - a[0], c[1] - a[1], c[2] - a[2]] as const,
+        ];
+        sum +=
+          (u[1] * v[2] - u[2] * v[1]) * (p[0] - q[0]) +
+          (u[2] * v[0] - u[0] * v[2]) * (p[1] - q[1]) +
+          (u[0] * v[1] - u[1] * v[0]) * (p[2] - q[2]);
+      }
+    return sum > 0;
   };
   m.within([x, z], () => {
-    for (let i = 0; i < long; i++)
-      for (let k = 0; k < broad; k++)
-        for (const back of [0, 1])
-          m.outward(
-            [
-              point(i, k, back),
-              point(i, k + 1, back),
-              point(i + 1, k + 1, back),
-              point(i + 1, k, back),
-            ],
-            behind(i + 0.5, k + 0.5, back),
-            colour(i, k, back),
-            1,
-            loose,
-          );
+    for (const back of [0, 1]) {
+      const own = right(back);
+      for (let i = 0; i < long; i++)
+        for (let k = 0; k < broad; k++) {
+          const [a, b, c, d] = quad(i, k, back) as [Vec3, Vec3, Vec3, Vec3];
+          // Creased the same way on both sides, or they would cross.
+          m.face(own ? [a, b, c, d] : [a, d, c, b], colour(i, k, back), [1], loose);
+        }
+    }
     const rim = (a: Vec2, b: Vec2, inner: Vec2) => {
       m.outward(
         [point(...a, 0), point(...b, 0), point(...b, 1), point(...a, 1)],

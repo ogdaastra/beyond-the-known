@@ -41,6 +41,10 @@ function sides(m: Mason) {
     // Its frame is that of the wall over it.
     { in: 'north', from: gateway.from, to: gateway.to, low: -9, high: 3 },
   ];
+  // The sill of the way out to the bay is as thick as the wall.
+  m.block([x1 + 0.33, gate[1] - half - 0.47, gate[2]], [0.47, 0.52, half + 0.3], old.pale, {
+    bevel: 0.05,
+  });
   (['south', 'east', 'west', 'north'] as const).forEach((side: Side, i) => {
     const flat = side === 'north' || side === 'south';
     const place = onto(water, side);

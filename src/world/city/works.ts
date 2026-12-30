@@ -38,6 +38,7 @@ import { flights, layStair, markers, traced } from './stair';
 import { BEAT } from './pools';
 import { buildStands, ease, put, type Dial } from './stands';
 import { turned } from './turned';
+import { buildLining } from './lining';
 import { buildLilies, channelLight, quayPosts } from './undercroft';
 import { track } from './voussoirs';
 
@@ -106,6 +107,7 @@ function buildQuay(services: CityServices): () => void {
 function buildCurves(services: CityServices): () => void {
   const m = new Mason();
   buildLilies(m);
+  buildLining(m);
   // A low wall round the well, open to the north. It rises towards the far side.
   const [r, bend] = [4.36, 1];
   const line: Vec3[] = [];
@@ -871,7 +873,7 @@ export function buildWorks(services: CityServices) {
   // ------------------------------------------------------------------ The inner door
   const door = loose('city-vault-door', (m) => {
     // Three plates that lie over each other, each cut on a curve.
-    m.block([-0.04, 0, 0], [0.2, 2.05, 1.8], 0x8a6549, { bevel: 0.05 });
+    m.block([-0.04, 0, 0], [0.2, 2.05, 1.8], 0xa57b57, { bevel: 0.05 });
     for (const [k, [low, high]] of (
       [
         [-2.05, -0.62],

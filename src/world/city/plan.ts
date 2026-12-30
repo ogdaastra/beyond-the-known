@@ -221,7 +221,7 @@ export function channelPosts(): { readonly at: Vec3; readonly turn: number }[] {
         // The way down to the cistern leaves here.
         if (Math.hypot(x - 201.7, z - 131) < 4) continue;
         // Out here the bed is far below.
-        if (x < 162) continue;
+        if (x < 169) continue;
         posts.push({
           at: [x, a[1] + (b[1] - a[1]) * t, z],
           turn: Math.atan2(s * v, -s * u),

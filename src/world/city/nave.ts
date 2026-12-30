@@ -222,7 +222,10 @@ function arcade(m: Mason, x: number, piers: readonly number[], n: number) {
           [-0.1, 0.05 - THICK],
           [-0.02, -THICK - 0.1],
         ].map(([r = 0, v = 0]): Vec2 => [up * r, up * v]),
-      { cuts, colour: (k) => (k % 2 ? 0x9189a2 : 0x857d97), wear: 0.12 },
+      {
+        ...{ cuts, colour: (k) => (k % 2 ? 0x9189a2 : 0x857d97), wear: 0.12 },
+        ...{ mortar: 0x4a455c, joint: 0.008 },
+      },
     );
   }
   // What the stones over the arches stand on.
@@ -378,7 +381,7 @@ function portal(m: Mason) {
     ...bow,
     ...{ wide: bow.wide + by, high: bow.high + over },
   });
-  order(m, (u, y, into) => [u, y, 166 + into], great, wider(great, 1.05, 1.1), {
+  order(m, (u, y, into) => [u, y, 166 + into], great, wider(great, 1.05, 0.62), {
     ...{ front: 0.56, deep: 0.62, paints: pale, wide: [1, 1.9], seed: 8 },
   });
   order(m, (u, y, into) => [252 + into, y, 372 - u], low, wider(low, 0.85, 0.9), {

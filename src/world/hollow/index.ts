@@ -145,17 +145,30 @@ export function mountHollow(services: CityServices) {
     const group = loose(`hollow-leaf-${String(i + 1)}`, (m) => {
       // Bent like a petal, both along and across, and its tip has gone to one side.
       const [long, half] = [9, 6];
-      const point = (i: number, k: number, back: number): Vec3 => {
-        const t = i / long;
-        const s = k / (half / 2) - 1;
+      const front = (t: number, s: number): Vec3 => {
         const wide = 1.02 + 1.5 * t * (1 - t) - 0.72 * t ** 3;
-        const thick = back * (0.09 - 0.05 * t) * (1 - 0.7 * s * s);
-        const h = 4.75 * t - 0.42 * t ** 3 * (s - 0.35) ** 2;
         return [
-          0.3 * (1 - s * s) * (1 - 0.4 * t) - 0.42 * t * t - thick,
-          h,
+          0.3 * (1 - s * s) * (1 - 0.4 * t) - 0.42 * t * t,
+          4.75 * t - 0.42 * t ** 3 * (s - 0.35) ** 2,
           s * wide + 0.4 * t * t,
         ];
+      };
+      const point = (i: number, k: number, back: number): Vec3 => {
+        const [t, s] = [i / long, k / (half / 2) - 1];
+        const [x, y, z] = front(t, s);
+        // As thick as it is straight through, so that both sides never cross where it bends.
+        const [a, b] = [front(t + 0.01, s), front(t, s + 0.01)];
+        const [u, v] = [
+          [a[0] - x, a[1] - y, a[2] - z] as const,
+          [b[0] - x, b[1] - y, b[2] - z] as const,
+        ];
+        const n = [
+          u[1] * v[2] - u[2] * v[1],
+          u[2] * v[0] - u[0] * v[2],
+          u[0] * v[1] - u[1] * v[0],
+        ] as const;
+        const thick = (back * (0.09 - 0.05 * t) * (1 - 0.7 * s * s)) / (Math.hypot(...n) || 1);
+        return [x - n[0] * thick, y - n[1] * thick, z - n[2] * thick];
       };
       const paint = (i: number, k: number) =>
         k === 0 || k === half - 1 || i === long - 1 ? 0xa57b57 : tone.alloy;
