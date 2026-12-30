@@ -101,6 +101,9 @@ const MOST_PIXELS: Readonly<Record<QualityPreset, number>> = {
 
 /** What water full of sand off the bed takes out of light in each metre. */
 const STIRRED = new Vector3(0.12, 0.13, 0.16);
+/** The same for a sea that has closed in, and what is left of the light in it. */
+const GLOOM = new Vector3(0.3, 0.23, 0.21);
+const [DUSKY, SHADED] = [0.5, 0.75];
 const plain = new Color(1, 1, 1);
 const ring = (z: number) => (z < 6 ? 0 : z < 16 ? 1 : z < 40 ? 2 : z < 100 ? 3 : 4);
 /** In rings around the eye, and by material inside each, so that few have to be switched. */
@@ -335,6 +338,8 @@ export function createThreeRenderService(
   let eyesDepth = 0;
   /** Metres over where they stand that the player is drawn, while their home is going down. */
   let over = 0;
+  /** How far the open sea has closed in. */
+  let gloom = 0;
   function applyImmersion(value: number) {
     immersion = value;
     atmosphere.setImmersion(value);
@@ -470,6 +475,10 @@ export function createThreeRenderService(
     },
     followSky(sky, dt, { roof, lit, reducedMotion, bright, ground, places, reaches }) {
       place.apply(look.read(sky, bright ? 1 : 0), places, reaches);
+      if (submerged && gloom) {
+        look.sea *= 1 - DUSKY * gloom;
+        look.beam *= 1 - SHADED * gloom;
+      }
       const flash = reducedMotion ? 0 : sky.flash;
       ({ local } = sky);
       if (local && !realm) weatherLight(look, local, flash);
@@ -492,6 +501,7 @@ export function createThreeRenderService(
       } else seaLight.murk.set(0, 0, 0);
       if (submerged) seaLight.murk.addScaledVector(place.murk, 1 - under);
       if (wellLook?.silt) seaLight.murk.addScaledVector(STIRRED, wellLook.silt);
+      if (submerged && gloom) seaLight.murk.addScaledVector(GLOOM, gloom);
       const pixel = (camera.fov * Math.PI) / 180 / tall();
       atmosphere.follow(look, sky, reducedMotion, pixel);
       daylight?.apply(look, flash);
@@ -767,6 +777,9 @@ export function createThreeRenderService(
     setDescent(descent) {
       over = descent?.over ?? 0;
       seaLight.shroud(descent?.murk ?? 0);
+    },
+    setGloom(share) {
+      gloom = share;
     },
     reel(split, swim, seconds) {
       frame?.reel(split, swim, seconds);

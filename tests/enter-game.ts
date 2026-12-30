@@ -8,12 +8,20 @@ export async function enterGame(page: Page, resume = false) {
   await enterLoaded(page, resume);
 }
 
+/** They wake up on their back. The mouse has the view already, so this takes the key. */
+export async function skipOpening(page: Page) {
+  const skip = page.getByRole('button', { name: 'Skip opening' });
+  await skip.waitFor({ timeout: 60000 });
+  await page.keyboard.press('Enter');
+  await skip.waitFor({ state: 'detached' });
+}
+
 /** What was chosen on the title is loading. A save waits for a press, and a new game goes on. */
 export async function enterLoaded(page: Page, resume = false) {
   if (resume) {
     await loadingGame(page).getByRole('button', { name: 'Your save is ready' }).waitFor();
     await page.keyboard.press('Enter');
-  } else await page.getByRole('button', { name: 'Skip opening' }).click();
+  } else await skipOpening(page);
   for (const above of ['.title-screen', '.cover'])
     await page.locator(above).waitFor({ state: 'detached' });
 }

@@ -60,7 +60,7 @@ export async function titleSettings(over: {
     persistence: { register: () => undefined },
   } as unknown as GameServices;
   const menu = createPauseMenu(root, settings, version, {
-    playOpening: () => undefined,
+    readRecorder: () => undefined,
     difficulty,
     mic,
   });

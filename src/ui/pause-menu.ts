@@ -144,7 +144,10 @@ export function createPauseMenu(
   settings: Settings,
   version: string,
   story?: {
-    playOpening: () => void;
+    /** What the ship wrote down before all of this. */
+    readRecorder: () => void;
+    /** Goes on without the rest of the opening, while there is any left. */
+    opening?: { running(): boolean; skip(): void };
     difficulty?: Difficulty;
     /** Their own microphone, which is off until they want it. */
     mic?: Microphone;
@@ -232,6 +235,8 @@ export function createPauseMenu(
   let relock = false;
   let saves: HTMLDetailsElement | null = null;
   const refreshers: (() => void)[] = [];
+  /** What of it depends on the moment that it is opened in. */
+  let depends = () => {};
   const ears = story?.mic && micField(story.mic);
   let finish = () => {};
   let tidy = () => {};
@@ -488,6 +493,18 @@ export function createPauseMenu(
       menuAction(bindings);
       menuAction(files);
       home.append(resume, configure, bindings, files);
+      const ahead = story?.opening;
+      if (ahead) {
+        const past = button('Skip opening', () => {
+          close();
+          ahead.skip();
+        });
+        menuAction(past);
+        home.append(past);
+        depends = () => {
+          past.hidden = !ahead.running();
+        };
+      }
       const free = story?.unstuck;
       if (free) {
         const unstuck = button('Unstuck', () => {
@@ -843,7 +860,7 @@ export function createPauseMenu(
         }),
       );
       if (story) {
-        const replay = button('Replay opening', story.playOpening);
+        const replay = button('Flight recorder', story.readRecorder);
         replay.className = 'keys-replay';
         keys.append(replay);
       }
@@ -865,6 +882,7 @@ export function createPauseMenu(
       function open(releasedPointer = false) {
         if (dialog.open || root.querySelector(MENU)) return;
         tidy();
+        depends();
         byButton = document.activeElement === opener;
         relock = input.pointerLocked || releasedPointer || !!root.querySelector(BESIDE);
         previouslyPaused = clock.paused;

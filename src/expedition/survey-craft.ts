@@ -44,6 +44,7 @@ import {
   recorderPlace,
   throat,
 } from './listening-horn';
+import { lieOf, type Lie } from './waking';
 import { fabricatorSite } from './wall-projector';
 
 /** Where the hull stands on the level landing. The bay opens to the west, towards the player. */
@@ -472,6 +473,9 @@ export class SurveyCraft implements GameSystem {
     private readonly beat = 12,
   ) {}
 
+  /** How much of the light in the cabin is on, from 0 to 1. */
+  light: (share: number) => void = () => undefined;
+
   private get bench(): Bench {
     return this.kit.craft;
   }
@@ -522,7 +526,12 @@ export class SurveyCraft implements GameSystem {
     ]);
     root.add(this.display.batteries, this.display.meters);
     render.add(root, 'world');
+    this.light = (share) => {
+      baked.color.setScalar(share);
+      bright.color.setScalar(1.25 * share);
+    };
     this.off.push(() => {
+      this.light = () => undefined;
       render.remove(root);
       this.display?.dispose();
       this.display = null;
@@ -696,6 +705,15 @@ function ramp() {
 /** Where to stand instead, when an older save holds a place that is now inside a wall. */
 /** Standing room between the benches, just inside the ramp. */
 export const cabinFeet: Vec3 = [craftOrigin[0] - 1.5, craftOrigin[1] + 0.3, craftOrigin[2]];
+
+/** On its bunk: the head is at the far end, and they look out over their own feet. */
+export const cabinLie = (): Lie =>
+  lieOf(([x, y, z]) => [craftOrigin[0] + x, craftOrigin[1] + y, craftOrigin[2] + z], {
+    lying: [-0.86, 0.98, -0.96],
+    sitting: [-1.2, 1.52, -0.8],
+    foot: [-5, 0, 0],
+    room: [-5, 0, 0.5],
+  });
 
 /** Under the craft's own roof, where the heating reaches. */
 export function inCabin([x, y, z]: Vec3): boolean {
