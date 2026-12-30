@@ -62,10 +62,12 @@ test('walk across the basin seam and restore on streamed ground', async ({ page 
     timeout: 90000,
   });
   expect(fetched).toBe(true);
-  const restored = await read();
-  expect(restored?.x).toBeCloseTo(saved?.x ?? 16, 1);
-  expect(restored?.z).toBeCloseTo(saved?.z ?? 80, 1);
-  expect(restored?.eye).toBeCloseTo(1.62, 1);
+  // The rest of the game still loads after the save has been read.
+  await expect.poll(read, { timeout: 90000 }).toMatchObject({
+    x: expect.closeTo(saved?.x ?? 16, 1),
+    z: expect.closeTo(saved?.z ?? 80, 1),
+    eye: expect.closeTo(1.62, 1),
+  });
 
   // Teleport back to the start through the same ground preparation used on restore.
   await page.evaluate(() => {
