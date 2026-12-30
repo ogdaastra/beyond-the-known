@@ -32,9 +32,10 @@ export function settled(source: string, name: string, value: string): string | n
       const each = names.split(',').map((one) => one.trim());
       if (!each.includes(name)) return all;
       const others = each.filter((one) => one !== name);
-      return `${space}const ${precision}${type} ${name} = ${value};${
-        others.length ? ` uniform ${precision}${type} ${others.join(', ')};` : ''
-      }`;
+      // The others first, so that they can be found the same way.
+      return `${space}${
+        others.length ? `uniform ${precision}${type} ${others.join(', ')}; ` : ''
+      }const ${precision}${type} ${name} = ${value};`;
     },
   );
   return next === source ? null : next;
@@ -102,27 +103,13 @@ export const RESTS: readonly Rest[] = [
 ];
 
 const NO_GLOWS = uniform('seaGlowCount', '0');
-/**
- * What else each of the short ones takes for granted, the shortest first. Over the water there is no
- * need to know how anything looks through it. In it, hot places have up to three lights outside the deep.
- */
-export const SETS: readonly (readonly Rest[])[] = [
-  [uniform('seaEyeDepth', '0.0'), NO_GLOWS],
-  [uniform('seaGlowCount', String(FEW_GLOWS), (now) => (now as number) <= FEW_GLOWS)],
-];
-
-/**
- * More that is often at rest, but comes and goes too much to have shaders of its own. The speed test
- * builds the shortest shaders there could be for one view, to find out what they would be worth.
- */
-const LAMPS = 'spotLight.color != vec3(0.0)';
-const FLEETING: readonly Rest[] = [
+/** No lamp is lit, neither in the hand nor on a craft. */
+const NO_LAMPS: readonly Rest[] = [
   uniform('seaGlarePower', '0.0'),
   uniform('seaLampNear', '0.0'),
-  uniform('deepZone', '0.0'),
   uniform('seaLampPower', '0.0'),
   text(
-    LAMPS,
+    'spotLight.color != vec3(0.0)',
     'false',
     ({ spotLights }) =>
       !!spotLights &&
@@ -131,6 +118,35 @@ const FLEETING: readonly Rest[] = [
       ).every(({ color: { r, g, b } }) => r === 0 && g === 0 && b === 0),
   ),
 ];
+/** The sky asks for itself on which side of the surface it is seen from. */
+const under = (now: boolean) => uniform('underwater', String(now), (value) => value === now);
+/**
+ * What else each of the short ones takes for granted, the shortest first. Over the water there is no
+ * need to know how anything looks through it. In it there is mostly nothing but daylight. With a lamp,
+ * or in hot places, there are up to three lights outside the deep.
+ */
+export const SETS: readonly (readonly Rest[])[] = [
+  [uniform('seaEyeDepth', '0.0'), NO_GLOWS, under(false)],
+  [
+    text(
+      'seaEyeDepth > 0.0',
+      'true',
+      ({ seaEyeDepth }) => !!seaEyeDepth && (seaEyeDepth.value as number) > 0,
+    ),
+    NO_GLOWS,
+    under(true),
+    ...NO_LAMPS,
+  ],
+  [uniform('seaGlowCount', String(FEW_GLOWS), (now) => (now as number) <= FEW_GLOWS)],
+];
+/** The one for daylight alone. */
+const CLEAR = 1;
+
+/**
+ * More that is often at rest, but comes and goes too much to have shaders of its own. The speed test
+ * builds the shortest shaders there could be for one view, to find out what they would be worth.
+ */
+const FLEETING: readonly Rest[] = [uniform('deepZone', '0.0'), ...NO_LAMPS];
 /** What the shader of a plant asks for, see `GROW_STILL` in the scenery. */
 const STILL = 'GROW_STILL';
 /** What the speed test can draw everything solid with instead of its own shader. */
@@ -194,6 +210,10 @@ export function turnOf(fragment: string): number {
   return fragment.includes('#define LAMBERT') ? 0 : 1;
 }
 
+/** Whether it fills enough of the view under water to be worth a third: the solid, the open water, the surface. */
+const fills = (fragment: string) =>
+  turnOf(fragment) === 0 || /\b(bool underwater|seaMirror)\b/.test(fragment);
+
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** The longest of the next so many frames, in milliseconds, and of all until something is over. */
 async function slowest(count: number, over = () => true): Promise<number> {
@@ -214,8 +234,8 @@ async function slowest(count: number, over = () => true): Promise<number> {
  * the answer is the same for the whole picture. Yet the graphics card has to keep room for all of
  * those sums, and then works on far fewer points at once.
  *
- * So there are two more programs for whatever is drawn, for an eye over the water and for one in it:
- * the same shader, but with what is at rest left out of it. Before every single draw it is made sure
+ * So there are two more programs for whatever is drawn, for an eye over the water and for one in it,
+ * and a third for what fills the view: the same shader, but with what is at rest left out of it. Before every single draw it is made sure
  * that this is still so. The moment that it is not, three's own program is back, which can do
  * everything and is always there.
  *
@@ -252,6 +272,7 @@ export function createStandIns(renderer: WebGLRenderer) {
     };
     const known = new Set([whole]);
     return SETS.flatMap((more, place) => {
+      if (place === CLEAR && !fills(whole)) return [];
       let fragment = whole;
       const rests = [...RESTS, ...more].filter((rest) => {
         const without = rest.without(fragment);

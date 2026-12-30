@@ -61,6 +61,34 @@ export function seaSight(depth: number): number {
   return Math.LN2 / lossOf(1, depth);
 }
 
+/** Next to the water by day a light this many times weaker cannot be made out, and one so strong can. */
+const [LOST, FOUND] = [0.1, 0.2] as const;
+/**
+ * How much there is to see of a light in the water, from 0 to 1, for an eye at this depth. By day
+ * whatever a small one lights is outshone from far off by the water in front of it. `sun` is how much
+ * daylight there is, and `loss` what the water takes of it all.
+ */
+export function glowLeft(
+  colour: readonly [number, number, number],
+  metres: number,
+  depth: number,
+  sun: number,
+  loss: Readonly<Vector3>,
+): number {
+  const { x, y, z } = between(HUES, depth, part);
+  const day = Math.max(0, sun + (1 - sun) * 0.6 * Math.min(1, depth / 40));
+  let most = 0;
+  for (const [light, water, taken] of [
+    [colour[0], x, loss.x],
+    [colour[1], y, loss.y],
+    [colour[2], z, loss.z],
+  ] as const) {
+    const left = Math.exp(-taken * Math.max(0, metres));
+    if (light > 0) most = Math.max(most, (light * left) / (water * day * (1 - left)));
+  }
+  return MathUtils.smoothstep(most, LOST, FOUND);
+}
+
 /** Metres of water that leave less than one step of any colour of what is behind them. */
 export function clearSight(depth: number): number {
   return Math.log(200) / Math.min(lossOf(1, depth), lossOf(2, depth));
