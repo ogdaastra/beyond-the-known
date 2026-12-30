@@ -25,6 +25,7 @@ import { createShutter } from './shutter';
 import { createResolutionGovernor } from './resolution';
 import { sendOnce } from './sent-once';
 import { createStandIns } from './stand-ins';
+import { createBothSides } from './both-sides';
 import { GROWS, createSceneDetail, type Sea } from './scene-detail';
 import { createOpenSky, type AirChart } from './open-sky';
 import { bindBasinSky } from './basin-sky';
@@ -235,6 +236,7 @@ export function createThreeRenderService(
   let vision: Vision | null = null;
   /** Whether lists of settings go to the graphics card only when they have changed. */
   let thrifty = false;
+  const bothSides = createBothSides(renderer);
   const standIns = software ? undefined : createStandIns(renderer);
   /** Shorter shaders for all that is there, each of them used once. Some may be on their way. */
   async function shorten(early?: Promise<boolean>) {
@@ -705,6 +707,7 @@ export function createThreeRenderService(
       const index = LAYER_INDEX[layer];
       const settle = (child: Object3D) => {
         child.layers.set(index);
+        bothSides.take(child);
         applyHeightFog(child, water.light, relief, openSky);
         detail.register(child);
         further.register(child);
