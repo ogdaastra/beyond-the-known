@@ -14,6 +14,7 @@ import bell from '../../../assets/audio/recorded/tools/ship-bell-1.ogg?url';
 import font from '../fonts/saira.woff2?url';
 import { menuAction } from '../menu-icons';
 import type { Cover } from '../launch';
+import { keepLoading } from './last';
 import type { FromFrame, SoundName, ToFrame } from './leap/messages';
 import './cover.css';
 
@@ -57,6 +58,8 @@ class Frame {
   /** It has drawn something, or never will. */
   readonly drawn: Promise<boolean>;
   enter = () => {};
+  /** When the loading began, in milliseconds. */
+  since = 0;
   private readonly queue: [ToFrame, Transferable[]][] = [];
   private here = false;
   private seen: (seen: boolean) => void = () => {};
@@ -112,6 +115,13 @@ class Frame {
       case 'best':
         best.write(data.best);
         break;
+      case 'ran':
+        keepLoading({
+          build: __APP_COMMIT__,
+          seconds: (performance.now() - this.since) / 1000,
+          smooth: data.smooth,
+        });
+        break;
       case 'enter':
         this.enter();
         break;
@@ -155,6 +165,7 @@ export function coverUp(
   const frame = laid;
   if (!frame) throw new Error('There is no cover');
   laid = null;
+  frame.since = performance.now();
   const { dialog, element } = frame;
   const moves = mayMove(root);
   const wait = (ms: number) =>

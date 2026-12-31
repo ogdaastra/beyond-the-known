@@ -11,6 +11,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { picture } from './sea-view';
+import type { Turns } from './turns';
 
 type Drawn = Object3D & { material: Material | Material[]; geometry: BufferGeometry };
 const isDrawn = (object: Object3D): object is Drawn => 'material' in object;
@@ -120,77 +121,69 @@ export function createSolo(renderer: WebGLRenderer, scene: Scene, camera: Camera
 }
 export type Solo = ReturnType<typeof createSolo>;
 
-/** Longest wait for a driver that does not say that it is done, in milliseconds. */
-const LONGEST = 20_000;
-
 /**
  * A driver finishes a shader only when something is first drawn with it. That is most of the time
  * that loading takes, and it does so one after the other, on a thread of its own. So everything is
  * drawn as soon as its shader is there, while the land is still being made, and not all at the end.
  *
- * `short` has the shorter shaders of what has been drawn built, and draws with those that are there.
+ * `short` has the shorter shaders of what has been drawn built, and draws with those that are there,
+ * with no more than it is told to.
  */
 export function createFirstDraws(
   renderer: WebGLRenderer,
   solo: Solo,
-  short?: { begin(): void; exercise(): number },
+  turns: Turns,
+  short?: { begin(): void; exercise(most: number): number },
 ) {
   let owed: Drawn[] = [];
-  const gl = renderer.getContext() as WebGL2RenderingContext;
-  /** Set behind the last draws. It tells without waiting whether the driver is through with them. */
-  let mark: { readonly sync: WebGLSync; readonly since: number; readonly count: number } | null =
-    null;
-  function busy(): boolean {
-    if (!mark) return false;
-    const { sync, since, count } = mark;
-    if (
-      gl.getSyncParameter(sync, gl.SYNC_STATUS) !== gl.SIGNALED &&
-      performance.now() - since < LONGEST
-    )
-      return true;
-    gl.deleteSync(sync);
-    mark = null;
-    // For the speed test.
-    performance.mark(
-      `drawn: ${String(count)} in ${((performance.now() - since) / 1000).toFixed(1)}`,
-    );
-    return false;
-  }
+  /** Those whose shaders are there. Someone who looks on gets a picture after each. */
+  const line: { readonly part: Drawn; readonly count: number }[] = [];
   const met = new WeakSet<Program>();
   /** Those shaders of it that nothing has been drawn with yet. */
   const fresh = (part: Drawn) =>
     programsOf(renderer, part).filter((program) => program && !met.has(program));
+  /** Asking anything about a shader waits for the draws before that, so all questions come first. */
+  function ask(): void {
+    short?.begin();
+    owed = owed.filter((part) => {
+      const programs = fresh(part);
+      if (!programs.every((program) => program?.isReady())) return true;
+      for (const program of programs) {
+        if (!program) continue;
+        met.add(program);
+        program.getUniforms();
+        program.getAttributes();
+      }
+      if (programs.length) line.push({ part, count: programs.length });
+      return false;
+    });
+  }
+  /**
+   * Call often. While the driver is busy it does nothing, because every question would wait for that.
+   * Returns whether it has drawn anything.
+   */
+  function advance(): boolean {
+    if (turns.busy()) return false;
+    if (!line.length) ask();
+    const now = turns.gentle ? line.splice(0, 1) : line.splice(0);
+    let count = now.reduce((sum, one) => sum + one.count, 0);
+    if (now.length) solo.show(now.map(({ part }) => part));
+    if (!turns.gentle) count += short?.exercise(Infinity) ?? 0;
+    else if (!count) count = short?.exercise(1) ?? 0;
+    if (count) turns.sent(count);
+    return count > 0;
+  }
+  turns.share(advance);
   return {
     /** Something that may need a shader which nothing before it needed. Its shader has been asked for. */
     owe(object: Object3D): void {
       if (isDrawn(object)) owed.push(object);
     },
-    /** Call often. While the driver is busy it does nothing, because every question would wait for that. */
-    advance(): void {
-      if (busy()) return;
-      // Asking anything about a shader waits for the draws before that, so all questions come first.
-      short?.begin();
-      const ready: Drawn[] = [];
-      let count = 0;
-      owed = owed.filter((part) => {
-        const programs = fresh(part);
-        if (!programs.every((program) => program?.isReady())) return true;
-        for (const program of programs) {
-          if (!program) continue;
-          met.add(program);
-          program.getUniforms();
-          program.getAttributes();
-        }
-        if (programs.length) ready.push(part);
-        count += programs.length;
-        return false;
-      });
-      count += short?.exercise() ?? 0;
-      if (ready.length) solo.show(ready);
-      if (!count) return;
-      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      if (sync) mark = { sync, since: performance.now(), count };
-      gl.flush();
+    advance,
+    /** Draw with all that are there by now, one after the other. */
+    async finish(): Promise<void> {
+      do await turns.through();
+      while (advance());
     },
   };
 }

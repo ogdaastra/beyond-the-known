@@ -5,14 +5,19 @@
  * (`?framed` in vite.config.ts), and gets everything else through messages.
  */
 import { Burble } from './burble';
-import type { FromFrame, ToFrame } from './messages';
+import type { FromFrame, Smoothness, ToFrame } from './messages';
 import { Scene } from './scene';
 import { Sound } from './sound';
 import { Pilot, Swim } from './swim';
 import styles from './frame.css?inline';
 
-/** Seconds of a step. The longest gap that is made up for keeps a stall from ending a leap. */
-const [STEP, LONGEST] = [1 / 120, 0.05];
+/**
+ * Seconds of a step. The longest gap that is made up for keeps a stall from ending a leap, but the
+ * graphics card often needs most of a tenth for one shader, and that must not slow the leaps down.
+ */
+const [STEP, LONGEST] = [1 / 120, 0.1];
+/** From so many seconds on, a gap counts as standing still. */
+const STANDS = 0.1;
 /** The most dots that are drawn, whatever the screen has. */
 const DOTS = 2_600_000;
 /** Seconds without a press after which they are only waiting. */
@@ -54,6 +59,9 @@ let idle = 0;
 /** What they have already found out, so that nobody is told twice. */
 let [leaps, spins] = [0, 0];
 const held = new Set<string>();
+const smooth: { -readonly [Key in keyof Smoothness]: number } = {
+  ...{ seconds: 0, pictures: 0, stops: 0, stood: 0, longest: 0 },
+};
 const sound = new Sound(() => volume);
 
 function press(by: string, down: boolean): void {
@@ -157,6 +165,15 @@ function say(): void {
   bar.hidden = ready;
 }
 
+function note(gap: number): void {
+  smooth.seconds += gap;
+  smooth.pictures++;
+  smooth.longest = Math.max(smooth.longest, gap);
+  if (gap < STANDS) return;
+  smooth.stops++;
+  smooth.stood += gap;
+}
+
 async function open(best: number): Promise<void> {
   if (!g) return;
   // The frame has only just come into view, and may not know its own size yet.
@@ -173,6 +190,7 @@ async function open(best: number): Promise<void> {
     requestAnimationFrame(draw);
     if (gone || !innerWidth || !innerHeight) return;
     const dt = Math.min(LONGEST, Math.max(0, (now - before) / 1000));
+    if (!ready && !first) note((now - before) / 1000);
     before = now;
     pads();
     idle = held.size ? 0 : idle + dt;
@@ -241,6 +259,7 @@ addEventListener('message', ({ data, source }: MessageEvent<ToFrame>) => {
     case 'ready':
       share = 1;
       ready = true;
+      tell({ kind: 'ran', smooth });
       say();
       break;
   }

@@ -1,3 +1,4 @@
+import { lastLoading } from './loading/last';
 import { SYSTEM_ORDER, type GameServices, type GameSystem, type InputAction } from '../contracts';
 import { ELSEWHERE, type PerfMonitor, type Tape } from '../core';
 import { copyReport } from './performance-report';
@@ -299,6 +300,7 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
     const { shorter } = render.stats();
     const marks = performance.getEntriesByType('mark');
     const [steps, drawn] = [loadingSteps(marks), firstDraws(marks)];
+    const last = lastLoading();
     return [
       `Beyond the Known ${options.version}, speed test, quality ${preset}`,
       `${''.padEnd(24)}${['fps', 'p95 ms', 'worst', 'stutters', 'cpu ms', 'draws', 'tris k'].map(cell).join('')}`,
@@ -331,6 +333,7 @@ export function createSpeedTest(options: SpeedTestOptions): GameSystem {
         : []),
       ...(steps.length ? [`loading, in s: ${steps.join(', ')}`] : []),
       ...(drawn.length ? [`first draws, how many in s: ${drawn.join(', ')}`] : []),
+      ...(last ? [`last time from the title, with the loading screen: ${last}`] : []),
       ...parts,
     ].join('\n');
   }

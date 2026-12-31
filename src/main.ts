@@ -546,6 +546,7 @@ async function boot(launch: Launch | null): Promise<void> {
     };
   }
   const render = createThreeRenderService(canvas);
+  if (launch) render.loadGently?.();
   const speedTest = set === 'main' ? speedTestAsked() : null;
   const settings = new Settings(
     input,

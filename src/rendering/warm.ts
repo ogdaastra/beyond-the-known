@@ -17,6 +17,7 @@ import {
 import { WAITS } from '../contracts';
 import { joined, type FirstDraws } from './first-draws';
 import { picture } from './sea-view';
+import type { Turns } from './turns';
 
 /** Milliseconds between two looks at what the driver has built by now. */
 const BREATH = 15;
@@ -87,10 +88,8 @@ export function createHeadStart(
       scene.remove(lamp);
       lamp.dispose();
     },
-    /** What was not added by itself, once its shaders have been asked for as well. */
-    rest() {
-      for (const part of news(scene)) draws?.owe(part);
-    },
+    /** What was not added by itself. */
+    rest: () => news(scene),
   };
 }
 
@@ -110,13 +109,18 @@ export async function warmScene(
     meanwhile,
     waiting,
     built,
+    show = () => {
+      showAll(renderer, scene, camera);
+    },
   }: {
     /** Something to do while the driver builds them. It does that by itself. */
     readonly meanwhile?: () => void | Promise<void>;
     /** Called again and again until they are there. */
     readonly waiting?: () => void;
     /** Called when they are there, before anything is drawn. */
-    readonly built?: () => void;
+    readonly built?: () => void | Promise<void>;
+    /** Draws all of it once. */
+    readonly show?: () => void | Promise<void>;
   } = {},
 ): Promise<void> {
   const ready = renderer.compileAsync(scene, camera);
@@ -132,25 +136,61 @@ export async function warmScene(
     clearTimeout(timer);
     clearInterval(again);
   }
-  built?.();
-  showAll(renderer, scene, camera);
+  await built?.();
+  await show();
 }
 
-/** Draw everything in the scene once, where nobody sees it. The point is what that leaves behind. */
-export function showAll(renderer: WebGLRenderer, scene: Scene, camera: Camera): void {
+/** All that can be drawn in a scene. */
+export function drawables(scene: Object3D): Object3D[] {
+  const all: Object3D[] = [];
+  scene.traverse((object) => {
+    if ('material' in object) all.push(object);
+  });
+  return all;
+}
+
+const isLod = (object: Object3D): object is LOD => object instanceof LOD;
+/**
+ * Has everything take its finest shape, as if the camera was right beside it, and keep that until it
+ * may go back. Some only shape their finest detail when they are first close.
+ */
+export function unfold(scene: Scene, camera: Camera): () => void {
+  const all: [LOD, boolean][] = [];
+  scene.traverse((object) => {
+    if (!isLod(object)) return;
+    const { autoUpdate } = object;
+    const further: unknown = object.userData['further'];
+    object.userData['further'] = Infinity;
+    object.update(camera);
+    object.userData['further'] = further;
+    object.autoUpdate = false;
+    all.push([object, autoUpdate]);
+  });
+  return () => {
+    for (const [object, autoUpdate] of all) object.autoUpdate = autoUpdate;
+  };
+}
+
+/**
+ * Draw everything in the scene once, where nobody sees it. The point is what that leaves behind.
+ * Whoever leaves some of it for another time has unfolded the scene already, once for all of it.
+ */
+export function showAll(
+  renderer: WebGLRenderer,
+  scene: Scene,
+  camera: Camera,
+  without?: ReadonlySet<Object3D>,
+): void {
   const undo: (() => void)[] = [];
+  if (!without) undo.push(unfold(scene, camera));
   const reveal = (object: Object3D) => {
     const { visible, frustumCulled } = object;
-    if (object instanceof LOD) {
-      const { autoUpdate } = object;
-      const further: unknown = object.userData['further'];
-      // Some only shape their finest detail when they are first close. Do that now.
-      object.userData['further'] = Infinity;
-      object.update(camera);
-      object.userData['further'] = further;
-      object.autoUpdate = false;
+    if (without?.has(object)) {
+      const { mask } = object.layers;
+      // What hangs on it may still be drawn.
+      object.layers.mask = 0;
       undo.push(() => {
-        object.autoUpdate = autoUpdate;
+        object.layers.mask = mask;
       });
     }
     const leave = joined(object);
@@ -179,12 +219,13 @@ export function showAll(renderer: WebGLRenderer, scene: Scene, camera: Camera): 
 
 const isPicture = (value: unknown): value is Texture => value instanceof Texture;
 /**
- * Send the pictures that everything in the scene is painted with. Call it once its shaders have been
- * asked for: many pictures are only named there.
+ * The pictures that everything in the scene is painted with, to send with `initTexture`. Call it once
+ * its shaders have been asked for: many pictures are only named there.
  */
-export function sendPictures(renderer: WebGLRenderer, scene: Object3D): void {
+export function picturesOf(renderer: WebGLRenderer, scene: Object3D): Texture[] {
   const met = new Set<unknown>();
-  const send = (value: unknown) => {
+  const found: Texture[] = [];
+  const note = (value: unknown) => {
     if (!isPicture(value) || met.has(value)) return;
     met.add(value);
     // What is drawn on the graphics card is there already, and some have not been loaded.
@@ -194,20 +235,21 @@ export function sendPictures(renderer: WebGLRenderer, scene: Object3D): void {
       !value.isRenderTargetTexture &&
       !('isDepthTexture' in value)
     )
-      renderer.initTexture(value);
+      found.push(value);
   };
   scene.traverse((object) => {
     if (!('material' in object)) return;
     for (const material of [(object as Mesh).material].flat()) {
       if (met.has(material)) continue;
       met.add(material);
-      Object.values(material).forEach(send);
+      Object.values(material).forEach(note);
       const { uniforms } = renderer.properties.get(material) as {
         uniforms?: Readonly<Record<string, { readonly value: unknown }>>;
       };
-      for (const { value } of Object.values(uniforms ?? {})) [value].flat().forEach(send);
+      for (const { value } of Object.values(uniforms ?? {})) [value].flat().forEach(note);
     }
   });
+  return found;
 }
 
 /**
@@ -361,13 +403,28 @@ export function createDelivery() {
       scene.clear();
     },
     queue: gather,
-    /** Send everything that stands here, and these as well, while nobody is waiting on a frame. */
-    stock(renderer: WebGLRenderer, object: Object3D, others: readonly BufferGeometry[] = []) {
+    /**
+     * Send everything that stands here, and these as well, while nobody is waiting on a frame. `deal`
+     * may hand it over a few at a time.
+     */
+    async stock(
+      renderer: WebGLRenderer,
+      object: Object3D,
+      deal: Turns['deal'],
+      others: readonly BufferGeometry[] = [],
+    ): Promise<void> {
       gather(object);
       for (const shape of others) if (!known.has(shape)) waiting.add(shape);
       const load = [...waiting].filter(({ attributes }) => attributes['position']);
+      if (load.length)
+        await deal(load, (some) => {
+          send(renderer, some);
+        });
       const groups = [...crowds];
-      if (load.length || groups.length) send(renderer, load, groups);
+      if (groups.length)
+        await deal(groups, (some) => {
+          send(renderer, [], some);
+        });
     },
     /** Send a few of those that wait. Call once a frame. */
     advance(renderer: WebGLRenderer) {
