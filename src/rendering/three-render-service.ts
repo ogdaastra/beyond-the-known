@@ -948,9 +948,15 @@ export function createThreeRenderService(
         });
         detail.advance(Infinity);
       };
+      const rest = headStart?.rest() ?? [];
+      // Asking for many shaders at once takes the driver a while, too.
+      if (turns.gentle)
+        await turns.deal(rest, (some) => {
+          for (const part of some) renderer.compile(part, camera, scene);
+        });
       await warmScene(renderer, scene, camera, {
         async meanwhile() {
-          headStart?.rest();
+          for (const part of rest) firstDraws.owe(part);
           curtains.warm(renderer);
           scanGlow.warm(renderer);
           roomWater.compile(renderer);

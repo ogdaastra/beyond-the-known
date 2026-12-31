@@ -88,10 +88,8 @@ export function createHeadStart(
       scene.remove(lamp);
       lamp.dispose();
     },
-    /** What was not added by itself, once its shaders have been asked for as well. */
-    rest() {
-      for (const part of news(scene)) draws?.owe(part);
-    },
+    /** What was not added by itself. */
+    rest: () => news(scene),
   };
 }
 
