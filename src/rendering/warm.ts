@@ -151,6 +151,7 @@ export function drawables(scene: Object3D): Object3D[] {
   return all;
 }
 
+const isLod = (object: Object3D): object is LOD => object instanceof LOD;
 /**
  * Has everything take its finest shape, as if the camera was right beside it, and keep that until it
  * may go back. Some only shape their finest detail when they are first close.
@@ -158,7 +159,7 @@ export function drawables(scene: Object3D): Object3D[] {
 export function unfold(scene: Scene, camera: Camera): () => void {
   const all: [LOD, boolean][] = [];
   scene.traverse((object) => {
-    if (!(object instanceof LOD)) return;
+    if (!isLod(object)) return;
     const { autoUpdate } = object;
     const further: unknown = object.userData['further'];
     object.userData['further'] = Infinity;
