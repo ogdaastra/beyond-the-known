@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest';
+import type { QualitySettings } from '../contracts';
 import { createResolutionGovernor } from './resolution';
+
+type Quality = Pick<QualitySettings, 'preset' | 'targetFps'>;
+const LOW = { preset: 'low', targetFps: 60 } as const;
+const MEDIUM = { preset: 'medium', targetFps: 60 } as const;
+const HIGH = { preset: 'high', targetFps: 60 } as const;
 
 /** Play for a while on a machine whose frames take this long at a given scale. */
 function play(
@@ -19,12 +25,12 @@ function play(
 }
 
 it('leaves a fast machine at full resolution', () => {
-  const governor = createResolutionGovernor(60);
+  const governor = createResolutionGovernor(LOW);
   expect(Math.min(...play(governor, () => 0.004, 30))).toBe(1);
 });
 
 it('comes down until a slow machine keeps up, and mostly stays there', () => {
-  const governor = createResolutionGovernor(60);
+  const governor = createResolutionGovernor(LOW);
   const cost = (scale: number) => 0.033 * scale * scale;
   play(governor, cost, 6);
   expect(cost(governor.scale)).toBeLessThan(1.12 / 60);
@@ -34,13 +40,13 @@ it('comes down until a slow machine keeps up, and mostly stays there', () => {
 });
 
 it('gives the pixels back when they are not what is slow', () => {
-  const governor = createResolutionGovernor(60);
+  const governor = createResolutionGovernor(LOW);
   const seen = play(governor, () => 0.03, 60);
   expect(seen.filter((scale) => scale >= 0.77).length / seen.length).toBeGreaterThan(0.6);
 });
 
 it('returns to full resolution when the load goes away, and ignores a pause', () => {
-  const governor = createResolutionGovernor(60);
+  const governor = createResolutionGovernor(LOW);
   play(governor, (scale) => 0.03 * scale * scale, 5);
   expect(governor.scale).toBeLessThan(1);
   play(governor, () => 0.005, 60);
@@ -50,32 +56,47 @@ it('returns to full resolution when the load goes away, and ignores a pause', ()
 });
 
 /** Frames on a display that shows one every `beat` seconds, when each takes `cost(scale)` to draw. */
-function show(beat: number, cost: (scale: number) => number, windows: number, target = 60) {
-  const governor = createResolutionGovernor(target);
+function show(
+  beat: number,
+  cost: (scale: number) => number,
+  windows: number,
+  quality: Quality = LOW,
+) {
+  const governor = createResolutionGovernor(quality);
   let late = 0;
-  let changes = 0;
+  let coarsest = 1;
   for (let i = 0; i < windows * 40; i++) {
     // Whatever misses one beat is shown at the next.
     late += cost(governor.scale);
     const beats = Math.max(1, Math.floor(late / beat + 1e-6));
     late = Math.max(0, late - beats * beat);
-    if (governor.feed(beats * beat)) changes++;
+    governor.feed(beats * beat);
+    coarsest = Math.min(coarsest, governor.scale);
   }
-  return { scale: governor.scale, changes };
+  return coarsest;
 }
 
-it('goes for every frame of a faster display, once some of them were seen to come early', () => {
-  const pixels = (scale: number) => 0.004 + 0.0103 * scale ** 2;
-  expect(show(1 / 90, pixels, 12).scale).toBeLessThan(1);
-  expect(pixels(show(1 / 90, pixels, 12).scale)).toBeLessThan((1 / 90) * 1.12);
+it('leaves nothing out of the best picture, however slow that is', () => {
+  // A graphics chip that shows 50 frames a second on a display of 90, and one that shows 22.
+  expect(show(1 / 90, (scale) => 0.0143 + 0.0048 * scale ** 2, 200, HIGH)).toBe(1);
+  expect(show(1 / 90, (scale) => 0.02 + 0.025 * scale ** 2, 200, HIGH)).toBe(1);
 });
 
-it('leaves a display that is no faster alone', () => {
-  expect(show(1 / 60, () => 0.0143, 200)).toEqual({ scale: 1, changes: 0 });
-  // Nor does it ask for more than 90 of one that could show more.
-  expect(show(1 / 144, () => 0.0112, 200)).toEqual({ scale: 1, changes: 0 });
+it('never draws the middle one so coarsely that small plants are gone from it', () => {
+  expect(show(1 / 60, (scale) => 0.05 * scale ** 2, 200, MEDIUM)).toBe(0.77);
+  expect(show(1 / 60, (scale) => 0.05 * scale ** 2, 200, LOW)).toBeLessThan(0.77);
 });
 
-it('gives the pixels back when it is not the drawing that misses frames', () => {
-  expect(show(1 / 90, () => 0.0143, 14).scale).toBe(1);
+it('leaves nothing out for the sake of a faster display', () => {
+  expect(show(1 / 90, (scale) => 0.004 + 0.0103 * scale ** 2, 200)).toBe(1);
+  expect(show(1 / 60, () => 0.0143, 200)).toBe(1);
+});
+
+it('goes by the new preset once that is changed', () => {
+  const governor = createResolutionGovernor(LOW);
+  play(governor, (scale) => 0.05 * scale ** 2, 20);
+  expect(governor.scale).toBeLessThan(1);
+  governor.setQuality(HIGH);
+  play(governor, (scale) => 0.05 * scale ** 2, 20);
+  expect(governor.scale).toBe(1);
 });
