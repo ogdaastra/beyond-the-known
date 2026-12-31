@@ -26,6 +26,7 @@ import { createResolutionGovernor } from './resolution';
 import { sendOnce } from './sent-once';
 import { createStandIns } from './stand-ins';
 import { createFirstDraws, createSolo, strangers } from './first-draws';
+import { createTurns } from './turns';
 import { createBothSides } from './both-sides';
 import { GROWS, createSceneDetail, type Sea } from './scene-detail';
 import { createOpenSky, type AirChart } from './open-sky';
@@ -67,8 +68,10 @@ import {
   createDelivery,
   createHeadStart,
   prepare,
-  sendPictures,
+  drawables,
+  picturesOf,
   showAll,
+  unfold,
   warmScene,
 } from './warm';
 import { createFurther } from './further';
@@ -246,13 +249,15 @@ export function createThreeRenderService(
     createSolo(renderer, scene, camera),
     createSolo(renderer, view.scene, view.camera),
   ] as const;
-  const exercise = () =>
+  const exercise = (most = Infinity) =>
     standIns?.exercise((objects, from) => {
       solos.find((solo) => solo.has(from))?.show(objects);
-    }) ?? 0;
+    }, most) ?? 0;
+  const turns = createTurns(renderer);
   const firstDraws = createFirstDraws(
     renderer,
     solos[0],
+    turns,
     standIns && {
       begin: () => {
         standIns.begin();
@@ -265,17 +270,50 @@ export function createThreeRenderService(
     await new Promise((resolve) => setTimeout(resolve, 0));
     firstDraws.advance();
   };
-  const whole = () => {
-    showAll(renderer, scene, camera);
-    showAll(renderer, view.scene, view.camera);
+  type Show = (draw: (some: () => void) => void) => Promise<void>;
+  /** Draws everything in a scene, all of it at once or some of it at a time. `draw` does each. */
+  const showing =
+    (from: Scene, eye: PerspectiveCamera): Show =>
+    async (draw) => {
+      if (!turns.gentle) {
+        draw(() => {
+          showAll(renderer, from, eye);
+        });
+        return;
+      }
+      const fold = unfold(from, eye);
+      try {
+        const all = drawables(from);
+        await turns.deal(all, (some) => {
+          const without = new Set(all);
+          for (const one of some) without.delete(one);
+          draw(() => {
+            showAll(renderer, from, eye, without);
+          });
+        });
+      } finally {
+        fold();
+      }
+    };
+  const [world, hands] = [showing(scene, camera), showing(view.scene, view.camera)];
+  const whole: Show = async (draw) => {
+    await world(draw);
+    await hands(draw);
+  };
+  const once = (draw: () => void) => {
+    draw();
   };
   /** Shorter shaders for all that is there, each of them used once. Some may be on their way. */
   async function shorten(early?: Promise<boolean>, show = whole) {
     await early;
     await standIns?.prepare();
+    await firstDraws.finish();
     exercise();
     // Only for what could not be drawn by itself.
-    standIns?.rehearse(show);
+    if (standIns?.unused())
+      await show((some) => {
+        standIns.rehearse(some);
+      });
   }
   // Before all others, because the first draw waits for them.
   frame?.compile(renderer);
@@ -893,6 +931,9 @@ export function createThreeRenderService(
     setVision(next) {
       vision = next;
     },
+    loadGently() {
+      turns.begin();
+    },
     async warm() {
       // A software renderer draws the first view no slower for having waited, only later. It makes
       // the simpler shapes a few at a time, between its first frames.
@@ -919,10 +960,12 @@ export function createThreeRenderService(
           simplify();
           await breath();
           done('simpler shapes');
-          delivery.stock(renderer, scene, detail.made());
-          delivery.stock(renderer, view.scene);
+          await delivery.stock(renderer, scene, turns.deal, detail.made());
+          await delivery.stock(renderer, view.scene, turns.deal);
           await breath();
-          sendPictures(renderer, scene);
+          await turns.deal(picturesOf(renderer, scene), (some) => {
+            for (const one of some) renderer.initTexture(one);
+          });
           done('shapes and pictures sent');
           // This one draws, and so it waits until the driver has built what it draws with.
           frame?.warm(renderer);
@@ -930,18 +973,20 @@ export function createThreeRenderService(
         waiting: () => {
           firstDraws.advance();
         },
-        built() {
+        async built() {
           done('shaders of the world');
           // The first picture takes seconds. The driver builds these on the side meanwhile.
           early = standIns?.prepare(Infinity);
+          if (turns.gentle) await firstDraws.finish();
         },
+        show: () => world(once),
       });
       // Some only take their finest shape when they are first seen.
       simplify();
-      delivery.stock(renderer, scene, detail.made());
+      await delivery.stock(renderer, scene, turns.deal, detail.made());
       done('first picture of everything');
-      await warmScene(renderer, view.scene, view.camera);
-      delivery.stock(renderer, view.scene);
+      await warmScene(renderer, view.scene, view.camera, { show: () => hands(once) });
+      await delivery.stock(renderer, view.scene, turns.deal);
       done('hands');
       await shorten(early);
       done('short shaders');
@@ -951,15 +996,19 @@ export function createThreeRenderService(
     async warmRest() {
       // Some only came once time went by, and may not have been in view since.
       const late = software ? [] : strangers(renderer, scene, known);
-      const show = () => {
-        if (late.length) solos[0].show(late);
-      };
-      show();
+      const show: Show = (draw) =>
+        turns.deal(late, (some) => {
+          draw(() => {
+            solos[0].show(some);
+          });
+        });
+      if (late.length) await show(once);
       known.clear();
       if (!software) for (const each of [curtains, retina]) each.use(renderer);
       await shorten(undefined, show);
       standIns?.settle();
       for (const solo of solos) solo.dispose();
+      turns.end();
     },
     stats(): RenderStats {
       const { render, memory } = renderer.info;

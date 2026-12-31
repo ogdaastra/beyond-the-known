@@ -11,6 +11,7 @@ import {
   Scene,
   SpotLight,
   type WebGLRenderer,
+  type Object3D,
 } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WAITS } from '../contracts';
@@ -19,7 +20,9 @@ import {
   createDelivery,
   createHeadStart,
   prepare,
-  sendPictures,
+  drawables,
+  picturesOf,
+  showAll,
   warmScene,
 } from './warm';
 
@@ -98,6 +101,26 @@ it('has one of a crowd drawn where nobody is yet', async () => {
   expect(counts()).toEqual([0, 0, 3]);
 });
 
+it('can leave some of it for another time, but not what hangs on that', () => {
+  const { renderer, gl } = setup();
+  const scene = new Scene();
+  const mesh = () => new Mesh(new BoxGeometry(), new MeshBasicMaterial());
+  const [first, child, second] = [mesh(), mesh(), mesh()];
+  first.add(child);
+  scene.add(first, second);
+  const all = drawables(scene);
+  expect(all).toEqual([first, child, second]);
+  const camera = new PerspectiveCamera();
+  const drawn: Object3D[] = [];
+  renderer.render.mockImplementation(() => {
+    drawn.push(...all.filter(({ layers }) => layers.test(camera.layers)));
+  });
+  showAll(gl, scene, camera, new Set([first, second]));
+  showAll(gl, scene, camera, new Set([child]));
+  expect(drawn).toEqual([child, first, second]);
+  expect(all.every(({ layers }) => layers.mask === 1)).toBe(true);
+});
+
 it('has something else done while the driver builds, and draws only then', async () => {
   const { scene } = place();
   const { renderer, gl } = setup();
@@ -112,7 +135,9 @@ it('has something else done while the driver builds, and draws only then', async
     meanwhile: () => {
       order.push('meanwhile');
     },
-    built: () => order.push('built'),
+    built: () => {
+      order.push('built');
+    },
   });
   expect(order).toEqual(['asked', 'meanwhile', 'there', 'built', 'drawn']);
 });
@@ -125,17 +150,15 @@ it('sends every picture once, also those that only a shader names', () => {
   const material = new MeshBasicMaterial({ map });
   const scene = new Scene();
   scene.add(new Mesh(new BoxGeometry(), material), new Mesh(new BoxGeometry(), material));
-  const initTexture = vi.fn();
-  sendPictures(
+  const found = picturesOf(
     {
-      initTexture,
       properties: {
         get: () => ({ uniforms: { a: { value: [named, map] }, b: { value: unloaded } } }),
       },
     } as unknown as WebGLRenderer,
     scene,
   );
-  expect(initTexture.mock.calls).toEqual([[map], [named]]);
+  expect(found).toEqual([map, named]);
 });
 
 it('puts everything back when a draw fails, and does not wait for ever on a slow driver', async () => {

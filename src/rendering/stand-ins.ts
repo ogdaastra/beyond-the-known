@@ -476,6 +476,13 @@ export function createStandIns(renderer: WebGLRenderer) {
     });
   const most = () => Math.max(0, ...[...casts.values()].map((cast) => cast?.shorts.length ?? 0));
 
+  // Nothing here is drawn with those that not even three's own was needed for.
+  const unused = () =>
+    [...casts.values()].some(
+      (cast) =>
+        cast && last.has(cast.general) && cast.shorts.some(({ program, used }) => program && !used),
+    );
+
   /** What is in view, for the speed test, with the values that its shader has there. */
   let noted: Map<Program, { readonly values: Values; readonly camera: Camera }> | null = null;
   const trials = new Map<Program, Partial<Record<Paint, Program>>>();
@@ -599,14 +606,19 @@ export function createStandIns(renderer: WebGLRenderer) {
     },
     /**
      * Draw one thing with each of those that are there and have not been used. `show` draws these
-     * things of one scene by themselves. Returns how many it were.
+     * things of one scene by themselves. Returns how many it were, and stops at `limit`.
      */
-    exercise(show: (objects: readonly Object3D[], scene: unknown) => void): number {
-      collect();
+    exercise(
+      show: (objects: readonly Object3D[], scene: unknown) => void,
+      limit = Infinity,
+    ): number {
+      const kinds = () => Array.from({ length: most() }, (_, i) => i);
+      // Asking for each of them again and again would take longer than to draw with one.
+      if (limit === Infinity || !kinds().some((i) => fresh(i).length)) collect();
       let count = 0;
       try {
-        for (let i = 0; i < most(); i++) {
-          let left = fresh(i);
+        for (let i = 0; i < most() && count < limit; i++) {
+          let left = fresh(i).slice(0, limit - count);
           count += left.length;
           // Three may first have to find out that nothing about it has changed, and then takes its own.
           while (left.length) {
@@ -624,16 +636,11 @@ export function createStandIns(renderer: WebGLRenderer) {
       }
       return count;
     },
+    /** Whether there is a short one that has never been used, for something that has been drawn. */
+    unused,
     /** Draw something that nobody sees with every short one that it has, if any has never been used. */
     rehearse(show: () => void): void {
-      // Nothing here is drawn with those that not even three's own was needed for.
-      const unused = [...casts.values()].some(
-        (cast) =>
-          cast &&
-          last.has(cast.general) &&
-          cast.shorts.some(({ program, used }) => program && !used),
-      );
-      if (!unused) return;
+      if (!unused()) return;
       const count = most();
       try {
         for (rehearsing = 0; rehearsing < count; rehearsing++) show();

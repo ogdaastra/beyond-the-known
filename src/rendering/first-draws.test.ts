@@ -13,6 +13,7 @@ import {
 } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createFirstDraws, createSolo, strangers } from './first-draws';
+import { createTurns } from './turns';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -121,6 +122,7 @@ it('draws with each shader once it is there, and leaves a busy driver alone', ()
   const draws = createFirstDraws(
     renderer,
     { show, has: () => true, dispose: vi.fn() },
+    createTurns(renderer),
     { begin: () => order.push('begin'), exercise: () => 0 },
   );
   draws.owe(new Group());
@@ -153,18 +155,20 @@ it('does not wait for ever for a driver that never says that it is done', () => 
     ]),
   );
   const show = vi.fn();
+  const renderer = {
+    getContext: () => ({
+      fenceSync: () => ({}),
+      getSyncParameter: () => 0,
+      SIGNALED: 1,
+      deleteSync: vi.fn(),
+      flush: vi.fn(),
+    }),
+    properties: { get: (material: unknown) => ({ currentProgram: programs.get(material) }) },
+  } as unknown as WebGLRenderer;
   const draws = createFirstDraws(
-    {
-      getContext: () => ({
-        fenceSync: () => ({}),
-        getSyncParameter: () => 0,
-        SIGNALED: 1,
-        deleteSync: vi.fn(),
-        flush: vi.fn(),
-      }),
-      properties: { get: (material: unknown) => ({ currentProgram: programs.get(material) }) },
-    } as unknown as WebGLRenderer,
+    renderer,
     { show, has: () => true, dispose: vi.fn() },
+    createTurns(renderer),
   );
   for (const part of parts) {
     draws.owe(part);
@@ -174,4 +178,56 @@ it('does not wait for ever for a driver that never says that it is done', () => 
   now.mockReturnValue(30_000);
   draws.advance();
   expect(show).toHaveBeenCalledTimes(2);
+});
+
+it('draws one after the other while somebody looks on, and the short ones when nothing else waits', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+  const parts = [0, 1, 2].map(() => new Mesh(new BoxGeometry(), new MeshBasicMaterial()));
+  const programs = new Map(
+    parts.map(({ material }) => [
+      material as unknown,
+      { isReady: () => true, getUniforms: vi.fn(), getAttributes: vi.fn() },
+    ]),
+  );
+  const renderer = {
+    getContext: () => ({
+      fenceSync: () => ({ done: performance.now() + 60 }),
+      getSyncParameter: ({ done }: { done: number }) => (performance.now() >= done ? 1 : 0),
+      SIGNALED: 1,
+      deleteSync: vi.fn(),
+      flush: vi.fn(),
+    }),
+    properties: { get: (material: unknown) => ({ currentProgram: programs.get(material) }) },
+  } as unknown as WebGLRenderer;
+  const order: string[] = [];
+  let shorts = 2;
+  const turns = createTurns(renderer);
+  turns.begin();
+  const draws = createFirstDraws(
+    renderer,
+    {
+      show: (some) => order.push(`${String(some.length)} drawn`),
+      has: () => true,
+      dispose: vi.fn(),
+    },
+    turns,
+    {
+      begin: vi.fn(),
+      exercise: (most) => {
+        expect(most).toBe(1);
+        if (!shorts) return 0;
+        shorts--;
+        order.push('short');
+        return 1;
+      },
+    },
+  );
+  for (const part of parts) draws.owe(part);
+  const all = draws.finish();
+  await vi.advanceTimersByTimeAsync(50);
+  expect(order).toEqual(['1 drawn']);
+  await vi.advanceTimersByTimeAsync(1000);
+  await all;
+  expect(order).toEqual(['1 drawn', '1 drawn', '1 drawn', 'short', 'short']);
+  vi.useRealTimers();
 });

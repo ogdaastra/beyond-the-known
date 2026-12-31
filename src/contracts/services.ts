@@ -366,6 +366,11 @@ export interface RenderService {
   takeGlimpse?(): Promise<Glimpse | null>;
   /** Something else than the world is before their eyes, and draws itself. Null goes back to the world. */
   setVision?(vision: Vision | null): void;
+  /**
+   * Somebody looks at a loading screen that moves, until the game begins. So the graphics card gets
+   * its work in small pieces, which takes a little longer.
+   */
+  loadGently?(): void;
   /** Prepare everything now in the scene, so that seeing it for the first time costs nothing. */
   warm?(): Promise<void>;
   /** The same for what has come since, once more before anybody plays. */
